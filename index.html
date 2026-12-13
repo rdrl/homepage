@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>新标签页 — 视界起始页</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <!-- Load locally compiled Tailwind CSS -->
+  <link rel="stylesheet" href="/styles.css" />
+
+  <style>
+    /* Base reset and custom glassmorphic utilities */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Segoe UI", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #090d16;
+      color: #ffffff;
+      user-select: none;
+    }
+
+    /* Multi-layered scenic starry mountain fallback gradient + high-res wallpaper layer */
+    #wallpaper-layer {
+      position: fixed;
+      inset: -20px;
+      z-index: -2;
+      background-color: #0b1324;
+      background-image:
+        radial-gradient(ellipse at 50% 48%, rgba(164, 152, 168, 0.35) 0%, rgba(35, 52, 84, 0.45) 45%, rgba(8, 13, 26, 0.92) 100%),
+        linear-gradient(180deg, #070c18 0%, #162440 42%, #3f4459 56%, #0c1528 57%, #1c2d4a 100%);
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transition: background-image 0.55s ease, filter 0.3s ease, transform 0.6s ease, opacity 0.35s ease;
+    }
+
+    /* Full-viewport dynamic video wallpaper layer */
+    #wallpaper-video {
+      position: fixed;
+      inset: -20px;
+      width: calc(100% + 40px);
+      height: calc(100% + 40px);
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      transition: filter 0.3s ease, opacity 0.4s ease;
+    }
+
+    /* Clean View-Background Mode: fades out all UI elements smoothly */
+    body.view-bg-mode header,
+    body.view-bg-mode main,
+    body.view-bg-mode #bing-floating-pill {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: opacity 0.32s ease;
+    }
+
+    header,
+    main,
+    #bing-floating-pill {
+      transition: opacity 0.32s ease;
+    }
+
+    /* Edge-style toggle switch */
+    .edge-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .edge-toggle.active {
+      background: #0ea5e9;
+    }
+    .edge-toggle::after {
+      content: '';
+      position: absolute;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .edge-toggle.active::after {
+      transform: translateX(18px);
+    }
+
+    /* Transparent overlay by default so wallpaper displays at 100% original clarity */
+    #vignette-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: none;
+      transition: background-color 0.25s ease;
+    }
+
+    /* High-contrast text shadow + soft frosted pill for small labels over any wallpaper */
+    .edge-label-shadow {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .shortcut-label-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(12, 16, 24, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .category-tabs-shell {
+      background: rgba(16, 40, 70, 0.48);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border-color: rgba(186, 230, 253, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 26px rgba(10, 25, 48, 0.26);
+    }
+
+    .category-tab {
+      color: rgba(240, 249, 255, 0.90);
+      border: 1px solid transparent;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .category-tab:hover {
+      color: #ffffff;
+      background: rgba(186, 230, 253, 0.18);
+      border-color: rgba(186, 230, 253, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .category-tab.is-active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.94), rgba(59, 130, 246, 0.94));
+      border-color: rgba(186, 230, 253, 0.55);
+      font-weight: 600;
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.38);
+    }
+
+    .category-tab.is-active:hover {
+      color: #ffffff;
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      border-color: rgba(224, 242, 254, 0.72);
+      transform: none;
+    }
+
+    .category-tab-count {
+      font-size: 10.5px;
+      color: rgba(224, 242, 254, 0.72);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .category-tab.is-active .category-tab-count {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .tile-box-sm { width: 46px; height: 46px; border-radius: 12px; padding: 0; }
+    .tile-box-md { width: 54px; height: 54px; border-radius: 14px; padding: 0; }
+    .tile-box-lg { width: 64px; height: 64px; border-radius: 16px; padding: 0; }
+    .tile-label-sm { max-width: 74px; font-size: 11px; }
+    .tile-label-md { max-width: 84px; font-size: 11.5px; }
+    .tile-label-lg { max-width: 96px; font-size: 12px; }
+
+    .category-tab-add {
+      color: rgba(224, 242, 254, 0.88);
+      background: rgba(186, 230, 253, 0.12);
+      border: 1px solid rgba(186, 230, 253, 0.24);
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .category-tab-add:hover {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.30);
+      border-color: rgba(186, 230, 253, 0.62);
+      transform: translateY(-1px);
+    }
+
+    /* Glassmorphic surfaces: airy frosted-white search bar for crisp contrast against ocean-blue category bar */
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.91);
+      border-color: rgba(255, 255, 255, 0.9);
+    }
+
+    .glass-pill:focus-within {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 14px 38px rgba(15, 23, 42, 0.28), 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .glass-pill #search-input {
+      color: #0f172a;
+    }
+
+    .glass-pill #search-input::placeholder {
+      color: #64748b;
+    }
+
+    .glass-pill #engine-selector-btn,
+    .glass-pill #search-clear-btn,
+    .glass-pill button[type="submit"] {
+      color: #334155;
+    }
+
+    .glass-pill #engine-selector-btn:hover,
+    .glass-pill #search-clear-btn:hover,
+    .glass-pill button[type="submit"]:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    /* Shortcut card hover aura */
+    .shortcut-card {
+      padding: 7px 5px 6px;
+      border-radius: 18px;
+      border: 1px solid transparent;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .shortcut-card:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+    }
+
+    /* Full-bleed Website Icon Tile (no outer frosted border or padding) */
+    .glass-tile {
+      background: transparent;
+      border: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.30);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease;
+    }
+
+    .tile-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .tile-fallback-badge {
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.02em;
+    }
+
+    .glass-tile-add {
+      background: rgba(28, 34, 46, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px dashed rgba(255, 255, 255, 0.28);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease;
+    }
+
+    .shortcut-card:hover .glass-tile {
+      transform: translateY(-4px) scale(1.08);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.48), 0 0 0 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .shortcut-card:hover .tile-icon-img {
+      transform: scale(1.03);
+    }
+
+    .shortcut-card:hover .shortcut-label-pill {
+      background: rgba(12, 16, 24, 0.70);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .shortcut-card:hover .glass-tile-add {
+      background: rgba(54, 65, 84, 0.84);
+      border-color: rgba(255, 255, 255, 0.48);
+      transform: translateY(-4px) scale(1.07);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .shortcut-card:active .glass-tile,
+    .shortcut-card:active .glass-tile-add {
+      transform: translateY(-1px) scale(0.96);
+    }
+
+    .glass-panel {
+      background: rgba(22, 26, 35, 0.86);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Subtle wiggle animation when Edit Mode is active */
+    @keyframes editWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-1.3deg); }
+      75% { transform: rotate(1.3deg); }
+    }
+
+    .edit-mode-active .shortcut-draggable {
+      animation: editWiggle 0.45s ease-in-out infinite;
+    }
+
+    .shortcut-card.dragging {
+      opacity: 0.4;
+      transform: scale(0.95);
+    }
+
+    .shortcut-card.drag-over .glass-tile {
+      border: 2px dashed #60a5fa;
+      background: rgba(59, 130, 246, 0.28);
+    }
+
+    /* Safe-area, Touch, iPad & 20:9 Android Responsive Optimization */
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .hp-header {
+      padding-top: max(14px, calc(8px + env(safe-area-inset-top)));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .hp-main {
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: max(11vh, calc(74px + env(safe-area-inset-top)));
+      padding-bottom: max(84px, calc(64px + env(safe-area-inset-bottom)));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    #bing-floating-pill {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      right: max(12px, env(safe-area-inset-right));
+    }
+
+    #category-tabs-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* 20:9 Android Portrait & Narrow Mobile (< 640px) */
+    @media (max-width: 639px) {
+      .hp-main {
+        padding-top: max(10vh, calc(68px + env(safe-area-inset-top)));
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+      }
+      #category-tabs-bar {
+        margin-bottom: 16px;
+      }
+      #category-tabs-list {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+        padding: 5px;
+        gap: 6px;
+      }
+      #category-tabs-list > * {
+        flex-shrink: 0;
+      }
+      .category-tab,
+      .category-tab-add {
+        white-space: nowrap;
+        padding: 7px 12px;
+        font-size: 12.5px;
+      }
+      .shortcut-card {
+        padding: 6px 2px 5px;
+      }
+      .tile-box-md {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+      }
+      .tile-label-md {
+        max-width: 78px;
+        font-size: 11px;
+      }
+      #bing-floating-pill {
+        max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        padding: 6px 10px;
+      }
+    }
+
+    /* 20:9 Tall Android Portrait (19:9 ~ 21:9) */
+    @media (max-width: 480px) and (max-aspect-ratio: 9/17) {
+      .hp-main {
+        padding-top: max(11.5vh, calc(76px + env(safe-area-inset-top)));
+      }
+      #shortcuts-grid {
+        row-gap: 16px;
+        column-gap: 8px;
+      }
+    }
+
+    /* 20:9 Android Landscape (short wide screen) */
+    @media (max-height: 500px) and (min-aspect-ratio: 17/9) {
+      .hp-header {
+        padding-top: max(8px, env(safe-area-inset-top));
+        padding-bottom: 8px;
+      }
+      .hp-main {
+        padding-top: max(56px, calc(48px + env(safe-area-inset-top)));
+        padding-bottom: max(54px, calc(42px + env(safe-area-inset-bottom)));
+        padding-left: max(36px, env(safe-area-inset-left));
+        padding-right: max(36px, env(safe-area-inset-right));
+      }
+      #category-tabs-bar {
+        margin-bottom: 12px;
+      }
+    }
+
+    /* iPad Portrait & Landscape (640px ~ 1180px) */
+    @media (min-width: 640px) and (max-width: 1180px) {
+      .hp-main {
+        padding-top: max(12vh, calc(84px + env(safe-area-inset-top)));
+        padding-left: max(28px, env(safe-area-inset-left));
+        padding-right: max(28px, env(safe-area-inset-right));
+      }
+      #shortcuts-grid {
+        row-gap: 22px;
+        column-gap: 14px;
+      }
+      .tile-box-md {
+        width: 58px;
+        height: 58px;
+        border-radius: 15px;
+      }
+      .tile-label-md {
+        max-width: 92px;
+        font-size: 12px;
+      }
+    }
+
+    /* Touch devices (iPadOS & Android): prevent Safari input zoom & sticky hover */
+    @media (hover: none), (pointer: coarse) {
+      #search-input,
+      #shortcut-name,
+      #shortcut-url,
+      #shortcut-category,
+      #shortcut-new-category,
+      #category-name-input {
+        font-size: 16px;
+      }
+      .shortcut-card:hover {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .shortcut-card:hover .glass-tile {
+        transform: none;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.30);
+      }
+      .shortcut-card:active .glass-tile,
+      .shortcut-card:active .glass-tile-add {
+        transform: scale(0.93);
+      }
+      .category-tab:hover {
+        transform: none;
+      }
+      .glass-panel {
+        max-height: 90dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/40 selection:text-white">
+
+  <!-- Full-Viewport Scenic Wallpaper, Video & Vignette Layers -->
+  <div id="wallpaper-layer"></div>
+  <video id="wallpaper-video" class="hidden" autoplay muted playsinline></video>
+  <div id="vignette-layer"></div>
+
+  <!-- Top Navigation & Glassmorphic Controls Bar -->
+  <header class="hp-header fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 sm:px-7 py-4 pointer-events-none">
+    <!-- Left: Minimal Edge-inspired Grid Indicator & Quick Clock/Greeting -->
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <button
+        id="btn-quick-stats"
+        type="button"
+        title="快捷方式概览"
+        class="p-2.5 rounded-xl bg-black/25 hover:bg-white/15 backdrop-blur-md border border-white/10 text-white/85 hover:text-white transition flex items-center gap-2"
+      >
+        <!-- 9-dot Edge App Launcher Icon -->
+        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/>
+          <circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/>
+          <circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/>
+        </svg>
+        <span id="shortcut-count-badge" class="hidden sm:inline text-xs font-medium text-white/80">0 个快捷方式</span>
+      </button>
+    </div>
+
+    <!-- Right: Glassmorphic Toolbar (Categories Toggle, Edit Mode, Wallpaper Switcher, Settings) -->
+    <div class="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-black/30 backdrop-blur-xl border border-white/12 shadow-lg pointer-events-auto">
+      <!-- Toggle Category Tabs -->
+      <button
+        id="btn-toggle-categories"
+        type="button"
+        title="显示/隐藏分类标签"
+        class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition text-white/85 hover:text-white hover:bg-white/10"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6" />
+        </svg>
+        <span class="hidden md:inline">分类</span>
+      </button>
+
+      <!-- Edit Shortcuts Toggle -->
+      <button
+        id="btn-edit-mode"
+        type="button"
+        title="排列或删除快捷方式"
+        class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition text-white/85 hover:text-white hover:bg-white/10"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+        </svg>
+        <span id="edit-mode-label" class="hidden sm:inline">编辑</span>
+      </button>
+
+      <!-- Wallpaper Switcher Button -->
+      <button
+        id="btn-wallpaper-modal"
+        type="button"
+        title="Bing 每日壁纸与背景设置"
+        class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition text-white/85 hover:text-white hover:bg-white/10"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+        <span class="hidden md:inline">壁纸</span>
+        <span id="bing-active-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400" title="Bing 每日壁纸已启用"></span>
+      </button>
+
+      <!-- Settings & Backup Drawer Button -->
+      <button
+        id="btn-settings-drawer"
+        type="button"
+        title="布局与备份设置"
+        class="p-2 rounded-xl text-white/85 hover:text-white hover:bg-white/10 transition"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Centered Content Container -->
+  <main class="hp-main min-h-screen flex flex-col items-center pt-[13vh] sm:pt-[15vh] pb-16 px-4 sm:px-8">
+
+    <!-- Multi-Engine Glassmorphic Pill Search Bar -->
+    <section class="w-full max-w-[660px] relative z-20 mb-7">
+      <form id="search-form" class="glass-pill rounded-full flex items-center px-3 py-1.5 sm:py-2 transition-all">
+        <!-- Search Engine Selector Button -->
+        <div class="relative">
+          <button
+            id="engine-selector-btn"
+            type="button"
+            title="切换搜索引擎"
+            class="flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full hover:bg-white/10 text-white/90 transition"
+          >
+            <span id="current-engine-icon" class="w-5 h-5 flex items-center justify-center"></span>
+            <svg class="w-3.5 h-3.5 text-white/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+
+          <!-- Search Engine Dropdown -->
+          <div
+            id="engine-dropdown"
+            class="hidden absolute left-0 mt-2.5 w-44 rounded-2xl glass-panel py-1.5 z-50 overflow-hidden"
+          >
+            <button type="button" data-engine="google" class="engine-option w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2.5 hover:bg-white/10 transition">
+              <span class="w-4 h-4 flex items-center justify-center text-blue-400 font-bold">G</span>
+              <span>Google</span>
+            </button>
+            <button type="button" data-engine="bing" class="engine-option w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2.5 hover:bg-white/10 transition">
+              <span class="w-4 h-4 flex items-center justify-center text-cyan-400 font-bold">B</span>
+              <span>必应 Bing</span>
+            </button>
+            <button type="button" data-engine="baidu" class="engine-option w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2.5 hover:bg-white/10 transition">
+              <span class="w-4 h-4 flex items-center justify-center text-indigo-400 font-bold">百</span>
+              <span>百度</span>
+            </button>
+            <button type="button" data-engine="sogou" class="engine-option w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2.5 hover:bg-white/10 transition">
+              <span class="w-4 h-4 flex items-center justify-center text-orange-400 font-bold">搜</span>
+              <span>搜狗</span>
+            </button>
+            <button type="button" data-engine="duckduckgo" class="engine-option w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2.5 hover:bg-white/10 transition">
+              <span class="w-4 h-4 flex items-center justify-center text-orange-400 font-bold">D</span>
+              <span>DuckDuckGo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <input
+          id="search-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="在网络上搜索"
+          class="flex-1 bg-transparent border-none outline-none text-white placeholder-white/60 text-sm sm:text-[15px] px-2.5 py-1"
+        />
+
+        <!-- Clear Input Button -->
+        <button
+          id="search-clear-btn"
+          type="button"
+          title="清空搜索"
+          class="hidden p-1.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition mr-1"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <!-- Submit Search Button -->
+        <button
+          type="submit"
+          title="搜索"
+          class="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition"
+        >
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- Category Filter Tabs Bar -->
+    <section id="category-tabs-bar" class="w-full max-w-[940px] mb-5 flex items-center justify-center">
+      <div id="category-tabs-list" class="category-tabs-shell inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl backdrop-blur-md border">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Edit Mode Banner (visible only when arranging/editing shortcuts) -->
+    <div id="edit-mode-banner" class="hidden mb-4 px-4 py-2 rounded-full bg-blue-500/25 backdrop-blur-md border border-blue-400/40 text-xs sm:text-sm text-blue-100 flex items-center gap-3">
+      <span>拖动图标可调整顺序，点击图标可编辑，点击 × 可移除。</span>
+      <button id="btn-done-editing" type="button" class="px-3 py-1 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-medium text-xs transition">
+        完成
+      </button>
+    </div>
+
+    <!-- Unlimited Responsive Shortcuts Grid -->
+    <section id="shortcuts-wrapper" class="w-full max-w-[960px] transition-all duration-300">
+      <div
+        id="shortcuts-grid"
+        class="grid gap-y-5 gap-x-3 sm:gap-x-4 justify-items-center"
+        style="grid-template-columns: repeat(10, minmax(0, 1fr));"
+      >
+        <!-- Shortcut tiles + Add Shortcut tile injected here -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: Add / Edit Shortcut Modal                        -->
+  <!-- ========================================================= -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-white">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="category-modal-title" class="text-base font-semibold">新建分类</h2>
+        <button id="close-category-modal" type="button" class="p-1.5 rounded-full hover:bg-white/10 text-white/75 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="category-form" class="space-y-4">
+        <input type="hidden" id="category-original-name" />
+        <div>
+          <label for="category-name-input" class="block text-xs font-medium text-white/80 mb-1.5">分类名称</label>
+          <input
+            id="category-name-input"
+            type="text"
+            required
+            maxlength="40"
+            placeholder="例如：常用开发、学习资料、财务工具"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-white placeholder-white/45"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+          <button id="cancel-category-modal" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium transition">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-medium transition">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="shortcut-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 text-white">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="shortcut-modal-title" class="text-lg font-semibold">添加快捷方式</h2>
+        <button id="close-shortcut-modal" type="button" class="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="shortcut-form" class="space-y-4">
+        <input type="hidden" id="shortcut-id" />
+
+        <div>
+          <label for="shortcut-name" class="block text-xs font-medium text-white/75 mb-1.5">名称</label>
+          <input
+            id="shortcut-name"
+            type="text"
+            required
+            placeholder="例如：Bilibili、ChatGPT、GitHub"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-white placeholder-white/40"
+          />
+        </div>
+
+        <div>
+          <label for="shortcut-url" class="block text-xs font-medium text-white/75 mb-1.5">网址</label>
+          <input
+            id="shortcut-url"
+            type="text"
+            required
+            placeholder="https://example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-white placeholder-white/40"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="shortcut-category" class="block text-xs font-medium text-white/75 mb-1.5">分类</label>
+            <select
+              id="shortcut-category"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#1f2533] border border-white/15 focus:border-blue-400 outline-none text-sm text-white"
+            >
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div>
+            <label for="shortcut-new-category" class="block text-xs font-medium text-white/75 mb-1.5">或新建分类</label>
+            <input
+              id="shortcut-new-category"
+              type="text"
+              placeholder="可选分组名称"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-white placeholder-white/40"
+            />
+          </div>
+        </div>
+
+        <!-- Custom Fallback Monogram & Accent Color -->
+        <div class="pt-1">
+          <label class="block text-xs font-medium text-white/75 mb-2">备用字母徽标与主题色</label>
+          <div class="flex items-center gap-3">
+            <input
+              id="shortcut-badge-text"
+              type="text"
+              maxlength="3"
+              placeholder="自动"
+              class="w-20 px-3 py-2 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-center text-white placeholder-white/40"
+            />
+            <div id="badge-color-picker" class="flex items-center gap-2 flex-wrap">
+              <!-- Color dots injected via JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-white/10">
+          <button
+            id="btn-delete-shortcut-modal"
+            type="button"
+            class="hidden px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-300 text-xs font-medium transition"
+          >
+            删除
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="cancel-shortcut-modal"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium transition"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-semibold shadow-lg shadow-blue-500/25 transition"
+            >
+              保存快捷方式
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: Bing Daily & Wallpaper Switcher Modal            -->
+  <!-- ========================================================= -->
+  <div id="wallpaper-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 text-white">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-semibold">自定义背景</h2>
+          <p class="text-xs text-white/60 mt-0.5">支持微软 Bing 每日壁纸、静态精选、动态视频及本地上传。</p>
+        </div>
+        <button id="close-wallpaper-modal" type="button" class="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Edge-Style Current Background Preview Card -->
+      <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center p-3.5 rounded-2xl bg-white/5 border border-white/10 mb-4">
+        <div id="wp-preview-box" class="relative w-full sm:w-52 h-32 rounded-xl overflow-hidden bg-slate-900 border border-white/15 shrink-0 bg-cover bg-center">
+          <span id="wp-preview-badge" class="hidden absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-md text-[10px] font-medium text-white items-center gap-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            动态视频
+          </span>
+        </div>
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <h3 id="wp-preview-title" class="text-sm sm:text-base font-semibold text-white leading-snug line-clamp-2">
+            微软 Bing 每日壁纸
+          </h3>
+          <p id="wp-preview-source" class="text-xs text-white/60">
+            Microsoft Bing · 每日更新
+          </p>
+          <div class="pt-1 flex flex-wrap items-center gap-2">
+            <button
+              id="btn-modal-view-bg"
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white/90 transition"
+            >
+              纯净预览当前背景
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edge-Style Background Master Switch -->
+      <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-white/5 border border-white/10 mb-4">
+        <div>
+          <div class="text-sm font-medium text-white">背景显示</div>
+          <div class="text-[11px] text-white/55">关闭后将切换为极简纯深色背景</div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span id="bg-enabled-label" class="text-xs text-white/75">开启</span>
+          <button id="btn-toggle-bg-enabled" type="button" role="switch" aria-checked="true" class="edge-toggle active"></button>
+        </div>
+      </div>
+
+      <!-- Microsoft Bing Daily Wallpaper Engine Card -->
+      <div id="bing-engine-card" class="rounded-2xl p-4 mb-5 bg-gradient-to-br from-sky-500/15 via-blue-500/10 to-indigo-500/15 border border-sky-400/30 space-y-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/25 border border-sky-400/30 flex items-center justify-center text-sky-300">
+              <!-- Microsoft Bing Ribbon Icon -->
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M5 3v16.5l4.2 2.5 8.8-5.1v-4.3l-6.2-2.2 2.1 5.1-4.7 2.7V5.4L5 3z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-white">微软 Bing 每日壁纸</span>
+                <span id="bing-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/30 text-sky-200 border border-sky-400/30">已启用</span>
+              </div>
+              <p id="bing-modal-caption" class="text-[11.5px] text-white/70 line-clamp-1 mt-0.5">正在获取今日必应壁纸...</p>
+            </div>
+          </div>
+
+          <button
+            id="btn-enable-bing"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition shrink-0"
+          >
+            使用 Bing 每日壁纸
+          </button>
+        </div>
+
+        <!-- 8-Day Bing History Browser -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-1.5">
+            <button
+              id="btn-bing-older"
+              type="button"
+              title="前一天壁纸"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none text-xs font-medium flex items-center gap-1 transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+              <span>前一天</span>
+            </button>
+
+            <span id="bing-day-label" class="px-3 py-1 rounded-xl bg-black/30 border border-white/10 text-xs font-medium text-sky-200 min-w-[105px] text-center">
+              今天 (第 0 天)
+            </span>
+
+            <button
+              id="btn-bing-newer"
+              type="button"
+              title="后一天壁纸"
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none text-xs font-medium flex items-center gap-1 transition"
+            >
+              <span>后一天</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Resolution & Region Selectors -->
+          <div class="flex items-center gap-2">
+            <select
+              id="bing-resolution-select"
+              title="Bing 壁纸分辨率"
+              class="px-2.5 py-1.5 rounded-xl bg-[#1a2232] border border-white/15 text-xs text-white outline-none focus:border-sky-400"
+            >
+              <option value="UHD">UHD 4K 超清</option>
+              <option value="1920x1080">1080P 高清</option>
+            </select>
+
+            <select
+              id="bing-mkt-select"
+              title="Bing 壁纸图库区域"
+              class="px-2.5 py-1.5 rounded-xl bg-[#1a2232] border border-white/15 text-xs text-white outline-none focus:border-sky-400"
+            >
+              <option value="zh-CN">zh-CN (中国)</option>
+              <option value="en-US">en-US (国际版)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Auto-update daily toggle -->
+        <div class="flex items-center justify-between text-xs text-white/75 pt-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="bing-auto-update" type="checkbox" checked class="w-3.5 h-3.5 accent-sky-400 rounded cursor-pointer" />
+            <span>每天自动更新为当日最新壁纸</span>
+          </label>
+          <button id="btn-bing-refresh" type="button" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">
+            立即刷新
+          </button>
+        </div>
+      </div>
+
+      <!-- Preset Scenic Wallpapers Grid -->
+      <div class="mb-2 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-white/55">精选静态与动态视频壁纸</span>
+        <span class="text-[11px] text-white/45">带摄像机图标为动态视频背景</span>
+      </div>
+      <div id="wallpaper-presets-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+        <!-- Preset thumbnails (static + video) injected via JS -->
+      </div>
+
+      <!-- Online Wallpaper Discovery (Unsplash Official API + Free Wallhaven) -->
+      <div class="py-4 border-t border-white/10 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-white/55">在线图库探索</span>
+            <span class="ml-2 text-[11px] text-white/45">Unsplash 官方 / Wallhaven 免密</span>
+          </div>
+          <div class="inline-flex p-0.5 rounded-xl bg-white/5 border border-white/10">
+            <button type="button" data-gallery-source="unsplash" class="gallery-source-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/30 text-sky-200 transition">Unsplash</button>
+            <button type="button" data-gallery-source="wallhaven" class="gallery-source-btn px-2.5 py-1 rounded-lg text-xs font-medium text-white/65 hover:text-white transition">Wallhaven</button>
+          </div>
+        </div>
+
+        <form id="gallery-search-form" class="flex gap-2">
+          <input
+            id="gallery-search-input"
+            type="text"
+            placeholder="输入英文关键词搜图，如 mountain, cyberpunk, ocean..."
+            class="flex-1 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 focus:border-sky-400 outline-none text-xs sm:text-sm text-white placeholder-white/40"
+          />
+          <button
+            type="submit"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium transition shrink-0"
+          >
+            搜索
+          </button>
+          <button
+            id="btn-gallery-random"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/30 text-sky-200 text-xs font-medium transition shrink-0"
+          >
+            换一批
+          </button>
+        </form>
+
+        <div id="gallery-results-grid" class="grid grid-cols-3 gap-2.5 min-h-[56px]">
+          <div class="col-span-3 text-center text-xs text-white/45 py-4">点击「换一批」或输入关键词加载高清壁纸</div>
+        </div>
+      </div>
+
+      <!-- Edge-Style Video Settings (Energy Saver vs Balanced) -->
+      <div id="video-settings-section" class="py-4 border-t border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-white/55">动态视频设置</span>
+          <span class="text-[11px] text-white/50">仅在使用视频壁纸时生效</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            data-video-mode="energy-saver"
+            class="video-mode-card text-left p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border-2 border-white/10 transition"
+          >
+            <div class="flex items-center gap-2 text-sm font-semibold text-white mb-1.5">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+              </svg>
+              <span>节能模式</span>
+            </div>
+            <ul class="text-[11.5px] text-white/65 space-y-0.5 list-disc list-inside">
+              <li>视频完整播放一遍后自动暂停</li>
+              <li>更省电，适合笔记本与移动设备</li>
+            </ul>
+          </button>
+
+          <button
+            type="button"
+            data-video-mode="balanced"
+            class="video-mode-card text-left p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border-2 border-white/10 transition"
+          >
+            <div class="flex items-center gap-2 text-sm font-semibold text-white mb-1.5">
+              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>平衡模式</span>
+            </div>
+            <ul class="text-[11.5px] text-white/65 space-y-0.5 list-disc list-inside">
+              <li>视频持续无缝循环播放</li>
+              <li>保持流畅的高清动态背景体验</li>
+            </ul>
+          </button>
+        </div>
+      </div>
+
+      <!-- Background Dim & Blur Sliders -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3.5 border-t border-white/10">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-white/75">背景暗度</span>
+            <span id="bg-dim-value" class="text-white/90 font-medium">20%</span>
+          </div>
+          <input id="bg-dim-slider" type="range" min="0" max="65" step="5" value="20" class="w-full accent-blue-500 cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-white/75">背景模糊</span>
+            <span id="bg-blur-value" class="text-white/90 font-medium">0px</span>
+          </div>
+          <input id="bg-blur-slider" type="range" min="0" max="16" step="1" value="0" class="w-full accent-blue-500 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Custom Image URL & Local File Upload -->
+      <div class="space-y-3 pt-3.5 border-t border-white/10">
+        <div>
+          <label class="block text-xs font-medium text-white/75 mb-1.5">自定义图片或 MP4 视频链接</label>
+          <div class="flex gap-2">
+            <input
+              id="custom-wallpaper-url"
+              type="text"
+              placeholder="输入图片链接或 .mp4 视频直链..."
+              class="flex-1 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 focus:border-blue-400 outline-none text-sm text-white placeholder-white/40"
+            />
+            <button
+              id="btn-apply-wallpaper-url"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-sm font-medium transition"
+            >
+              应用
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label
+            for="wallpaper-file-input"
+            class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <span>上传本地图片</span>
+          </label>
+          <input id="wallpaper-file-input" type="file" accept="image/*" class="hidden" />
+
+          <span class="text-[11px] text-white/50">提示：3MB 以下的图片本地保存效果最佳。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DRAWER 3: Layout Density & Backup Settings Drawer         -->
+  <!-- ========================================================= -->
+  <div id="settings-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm h-full rounded-l-3xl p-6 text-white flex flex-col justify-between overflow-y-auto">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h2 class="text-lg font-semibold">自定义起始页</h2>
+          <button id="close-settings-drawer" type="button" class="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Layout Density Controls -->
+        <div class="space-y-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-white/50">布局密度</h3>
+
+          <!-- Columns Per Row Slider (8 to 12) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-white/80">桌面端列数</span>
+              <span id="setting-cols-value" class="font-semibold text-blue-400">10 列</span>
+            </div>
+            <input
+              id="setting-cols-slider"
+              type="range"
+              min="8"
+              max="12"
+              step="1"
+              value="10"
+              class="w-full accent-blue-500 cursor-pointer"
+            />
+          </div>
+
+          <!-- Icon Tile Size Selector -->
+          <div>
+            <span class="block text-xs text-white/80 mb-2">图标尺寸</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-size="sm" class="tile-size-btn py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium border border-transparent transition">紧凑</button>
+              <button type="button" data-size="md" class="tile-size-btn py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium border border-transparent transition">Edge 默认</button>
+              <button type="button" data-size="lg" class="tile-size-btn py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium border border-transparent transition">大号</button>
+            </div>
+          </div>
+
+          <!-- Toggle Switches -->
+          <div class="space-y-3 pt-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm text-white/85">显示快捷方式名称</span>
+              <input id="setting-show-labels" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm text-white/85">显示分类标签栏</span>
+              <input id="setting-show-categories" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm text-white/85">在新标签页打开链接</span>
+              <input id="setting-open-new-tab" type="checkbox" class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm text-white/85">显示右下角 Bing 壁纸信息栏</span>
+              <input id="setting-show-bing-pill" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Backup & Portability (JSON Export / Import) -->
+        <div class="space-y-3 pt-4 border-t border-white/10">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-white/50">备份与同步</h3>
+          <p class="text-xs text-white/60 leading-relaxed">
+            将您的快捷方式和个性化设置导出为 JSON 文件，方便备份或跨浏览器迁移。
+          </p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button
+              id="btn-export-json"
+              type="button"
+              class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span>导出 JSON</span>
+            </button>
+
+            <label
+              for="import-json-input"
+              class="cursor-pointer px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              <span>导入 JSON</span>
+            </label>
+            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Reset Defaults -->
+      <div class="pt-4 border-t border-white/10 mt-6">
+        <button
+          id="btn-reset-defaults"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/25 text-red-300 text-xs font-medium transition"
+        >
+          恢复默认快捷方式与布局
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Bottom-Right Bing Daily Info & Day Switcher Pill -->
+  <div
+    id="bing-floating-pill"
+    class="fixed bottom-4 right-4 z-30 max-w-[92vw] sm:max-w-md flex items-center gap-2 px-3 py-2 rounded-2xl bg-black/35 hover:bg-black/55 backdrop-blur-xl border border-white/12 text-white/85 shadow-lg transition-all duration-200"
+  >
+    <button
+      id="pill-bing-info-btn"
+      type="button"
+      title="打开 Bing 壁纸设置"
+      class="flex items-center gap-2 text-left min-w-0 flex-1 group"
+    >
+      <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+      </svg>
+      <span id="pill-bing-title" class="text-[11.5px] truncate group-hover:text-white transition">
+        Bing 每日壁纸 · 今天
+      </span>
+    </button>
+
+    <!-- Quick Previous / Next Day Arrows -->
+    <div class="flex items-center gap-0.5 pl-1.5 border-l border-white/15 shrink-0">
+      <button
+        id="pill-bing-older"
+        type="button"
+        title="前一天壁纸"
+        class="p-1 rounded-lg hover:bg-white/15 disabled:opacity-30 disabled:pointer-events-none transition"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+      </button>
+      <button
+        id="pill-bing-newer"
+        type="button"
+        title="后一天壁纸"
+        class="p-1 rounded-lg hover:bg-white/15 disabled:opacity-30 disabled:pointer-events-none transition"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Edge-Style Right-Click Context Menu for Background -->
+  <div
+    id="bg-context-menu"
+    class="hidden fixed z-50 w-48 py-1.5 rounded-2xl glass-panel text-white text-sm shadow-2xl select-none"
+  >
+    <button
+      id="ctx-edit-bg"
+      type="button"
+      class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-white/12 transition"
+    >
+      <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+      </svg>
+      <span>编辑背景</span>
+    </button>
+    <button
+      id="ctx-view-bg"
+      type="button"
+      class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-white/12 transition"
+    >
+      <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+      </svg>
+      <span>查看背景</span>
+    </button>
+    <div class="my-1 border-t border-white/12"></div>
+    <button
+      id="ctx-refresh-page"
+      type="button"
+      class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-white/12 transition"
+    >
+      <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+      </svg>
+      <span>刷新页面</span>
+    </button>
+  </div>
+
+  <!-- Subtle Exit Hint when in Clean View-Background Mode -->
+  <div
+    id="exit-view-bg-hint"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs text-white/90 shadow-lg cursor-pointer hover:bg-black/75 transition"
+  >
+    纯净背景预览 · 点击任意处或按 Esc 返回主页
+  </div>
+
+  <!-- Toast Notification Banner (Replaces alert/confirm) -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full glass-panel text-xs sm:text-sm text-white font-medium opacity-0 pointer-events-none transition-all duration-300 translate-y-2"
+  >
+    已保存
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC                                         -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'edge_horizon_startpage_v2';
+      const TOKEN_KEY = 'edge_horizon_edit_token';
+      let syncTimer = null;
+
+      // Curated scenic static + dynamic video wallpapers (local static assets)
+      const WALLPAPER_PRESETS = [
+        {
+          id: 'starry-snow-ridge',
+          type: 'image',
+          name: '星空雪山脊',
+          source: '本地精选壁纸',
+          url: '/wallpapers/starry-snow-ridge.jpg',
+        },
+        {
+          id: 'milky-way-peaks',
+          type: 'image',
+          name: '银河雪峰',
+          source: '本地精选壁纸',
+          url: '/wallpapers/milky-way-peaks.jpg',
+        },
+        {
+          id: 'arctic-twilight',
+          type: 'image',
+          name: '极地暮光',
+          source: '本地精选壁纸',
+          url: '/wallpapers/arctic-twilight.jpg',
+        },
+        {
+          id: 'video-ocean-waves',
+          type: 'video',
+          name: '落日海浪（动态）',
+          source: 'Mixkit 动态背景',
+          poster: '/wallpapers/poster-ocean.jpg',
+          url: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
+        },
+        {
+          id: 'video-starry-night',
+          type: 'video',
+          name: '深邃星空（动态）',
+          source: 'Mixkit 动态背景',
+          poster: '/wallpapers/cosmic-horizon.jpg',
+          url: 'https://assets.mixkit.co/videos/preview/mixkit-stars-in-space-1610-large.mp4',
+        },
+        {
+          id: 'video-forest-mist',
+          type: 'video',
+          name: '云雾森林（动态）',
+          source: 'Mixkit 动态背景',
+          poster: '/wallpapers/poster-forest.jpg',
+          url: 'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-forest-in-the-fog-42726-large.mp4',
+        },
+        {
+          id: 'alpine-night-lake',
+          type: 'image',
+          name: '高山夜湖',
+          source: '本地精选壁纸',
+          url: '/wallpapers/alpine-night-lake.jpg',
+        },
+        {
+          id: 'cosmic-horizon',
+          type: 'image',
+          name: '宇宙地平线',
+          source: '本地精选壁纸',
+          url: '/wallpapers/cosmic-horizon.jpg',
+        },
+        {
+          id: 'pure-gradient',
+          type: 'image',
+          name: '极简夜空',
+          source: '内置渐变背景',
+          url: '',
+        },
+      ];
+
+      // Badge colors for letter fallbacks
+      const BADGE_COLORS = [
+        '#3b82f6', // Blue
+        '#ec4899', // Pink
+        '#10b981', // Emerald
+        '#f59e0b', // Amber
+        '#8b5cf6', // Violet
+        '#06b6d4', // Cyan
+        '#ef4444', // Red
+        '#6366f1', // Indigo
+      ];
+
+      // Search engines configuration
+      const SEARCH_ENGINES = {
+        google: {
+          name: 'Google',
+          url: 'https://www.google.com/search?q=',
+          iconHtml: `<svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`,
+        },
+        bing: {
+          name: '必应 Bing',
+          url: 'https://www.bing.com/search?q=',
+          iconHtml: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="#38bdf8"><path d="M5 3v16.5l4.2 2.5 8.8-5.1v-4.3l-6.2-2.2 2.1 5.1-4.7 2.7V5.4L5 3z"/></svg>`,
+        },
+        baidu: {
+          name: '百度',
+          url: 'https://www.baidu.com/s?wd=',
+          iconHtml: `<span class="text-xs font-extrabold text-blue-400">百</span>`,
+        },
+        sogou: {
+          name: '搜狗',
+          url: 'https://www.sogou.com/web?query=',
+          iconHtml: `<span class="text-xs font-extrabold text-orange-400">搜</span>`,
+        },
+        duckduckgo: {
+          name: 'DuckDuckGo',
+          url: 'https://duckduckgo.com/?q=',
+          iconHtml: `<span class="text-xs font-extrabold text-orange-400">D</span>`,
+        },
+      };
+
+      // Pre-populated starter shortcuts (self-hosted services + curated Edge setup)
+      const DEFAULT_SHORTCUTS = [];
+
+      // Application state
+      let state = {
+        shortcuts: [...DEFAULT_SHORTCUTS],
+        customCategories: [],
+        activeCategory: '全部',
+        searchEngine: 'google',
+        backgroundEnabled: true,
+        wallpaperMode: 'bing', // 'bing' | 'custom' | 'video'
+        wallpaperUrl: WALLPAPER_PRESETS[0].url,
+        wallpaperTitle: '星空雪山脊',
+        wallpaperSource: 'Unsplash 精选摄影',
+        videoUrl: '',
+        videoPoster: '',
+        videoMode: 'balanced', // 'balanced' | 'energy-saver'
+        bing: {
+          dayOffset: 0, // 0 = today, up to 7 = 7 days ago
+          resolution: 'UHD', // 'UHD' | '1920x1080'
+          mkt: 'zh-CN', // 'zh-CN' | 'en-US'
+          autoUpdate: true,
+          lastFetchDate: '',
+          cachedUrl: '',
+          cachedCopyright: '',
+        },
+        settings: {
+          columns: 10,
+          tileSize: 'md', // 'sm' | 'md' | 'lg'
+          showLabels: true,
+          showCategories: true,
+          openInNewTab: false,
+          showBingPill: true,
+          bgDim: 0,
+          bgBlur: 0,
+        },
+      };
+
+      let isEditMode = false;
+      let isViewBgMode = false;
+      let draggedShortcutId = null;
+      let selectedBadgeColor = BADGE_COLORS[0];
+      let pendingResetConfirm = false;
+
+      // DOM References
+      const wallpaperLayer = document.getElementById('wallpaper-layer');
+      const wallpaperVideo = document.getElementById('wallpaper-video');
+      const vignetteLayer = document.getElementById('vignette-layer');
+      const bgContextMenu = document.getElementById('bg-context-menu');
+      const exitViewBgHint = document.getElementById('exit-view-bg-hint');
+      const wpPreviewBox = document.getElementById('wp-preview-box');
+      const wpPreviewBadge = document.getElementById('wp-preview-badge');
+      const wpPreviewTitle = document.getElementById('wp-preview-title');
+      const wpPreviewSource = document.getElementById('wp-preview-source');
+      const btnToggleBgEnabled = document.getElementById('btn-toggle-bg-enabled');
+      const bgEnabledLabel = document.getElementById('bg-enabled-label');
+      const bingActiveDot = document.getElementById('bing-active-dot');
+      const searchForm = document.getElementById('search-form');
+      const searchInput = document.getElementById('search-input');
+      const searchClearBtn = document.getElementById('search-clear-btn');
+      const engineSelectorBtn = document.getElementById('engine-selector-btn');
+      const engineDropdown = document.getElementById('engine-dropdown');
+      const currentEngineIcon = document.getElementById('current-engine-icon');
+
+      const categoryTabsBar = document.getElementById('category-tabs-bar');
+      const categoryTabsList = document.getElementById('category-tabs-list');
+      const shortcutsWrapper = document.getElementById('shortcuts-wrapper');
+      const shortcutsGrid = document.getElementById('shortcuts-grid');
+      const shortcutCountBadge = document.getElementById('shortcut-count-badge');
+
+      const btnToggleCategories = document.getElementById('btn-toggle-categories');
+      const btnEditMode = document.getElementById('btn-edit-mode');
+      const editModeLabel = document.getElementById('edit-mode-label');
+      const editModeBanner = document.getElementById('edit-mode-banner');
+      const btnDoneEditing = document.getElementById('btn-done-editing');
+
+      // Modals & Drawers
+      const shortcutModal = document.getElementById('shortcut-modal');
+      const shortcutModalTitle = document.getElementById('shortcut-modal-title');
+      const shortcutForm = document.getElementById('shortcut-form');
+      const shortcutIdInput = document.getElementById('shortcut-id');
+      const shortcutNameInput = document.getElementById('shortcut-name');
+      const shortcutUrlInput = document.getElementById('shortcut-url');
+      const shortcutCategorySelect = document.getElementById('shortcut-category');
+      const shortcutNewCategoryInput = document.getElementById('shortcut-new-category');
+      const shortcutBadgeTextInput = document.getElementById('shortcut-badge-text');
+      const badgeColorPicker = document.getElementById('badge-color-picker');
+      const btnDeleteShortcutModal = document.getElementById('btn-delete-shortcut-modal');
+
+      const wallpaperModal = document.getElementById('wallpaper-modal');
+      const wallpaperPresetsGrid = document.getElementById('wallpaper-presets-grid');
+      const customWallpaperUrlInput = document.getElementById('custom-wallpaper-url');
+      const wallpaperFileInput = document.getElementById('wallpaper-file-input');
+
+      // Bing Engine UI References
+      const bingStatusBadge = document.getElementById('bing-status-badge');
+      const bingModalCaption = document.getElementById('bing-modal-caption');
+      const btnEnableBing = document.getElementById('btn-enable-bing');
+      const btnBingOlder = document.getElementById('btn-bing-older');
+      const btnBingNewer = document.getElementById('btn-bing-newer');
+      const bingDayLabel = document.getElementById('bing-day-label');
+      const bingResolutionSelect = document.getElementById('bing-resolution-select');
+      const bingMktSelect = document.getElementById('bing-mkt-select');
+      const bingAutoUpdateCheckbox = document.getElementById('bing-auto-update');
+      const btnBingRefresh = document.getElementById('btn-bing-refresh');
+
+      // Floating Bottom-Right Bing Pill References
+      const bingFloatingPill = document.getElementById('bing-floating-pill');
+      const pillBingTitle = document.getElementById('pill-bing-title');
+      const pillBingOlder = document.getElementById('pill-bing-older');
+      const pillBingNewer = document.getElementById('pill-bing-newer');
+
+      // Dim & Blur References
+      const bgDimSlider = document.getElementById('bg-dim-slider');
+      const bgDimValue = document.getElementById('bg-dim-value');
+      const bgBlurSlider = document.getElementById('bg-blur-slider');
+      const bgBlurValue = document.getElementById('bg-blur-value');
+
+      const settingsDrawer = document.getElementById('settings-drawer');
+      const settingColsSlider = document.getElementById('setting-cols-slider');
+      const settingColsValue = document.getElementById('setting-cols-value');
+      const settingShowLabels = document.getElementById('setting-show-labels');
+      const settingShowCategories = document.getElementById('setting-show-categories');
+      const settingOpenNewTab = document.getElementById('setting-open-new-tab');
+      const settingShowBingPill = document.getElementById('setting-show-bing-pill');
+      const toastBanner = document.getElementById('toast-banner');
+
+      // =========================================================
+      // PERSISTENCE & INITIALIZATION
+      // =========================================================
+      function getTodayDateString() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function sanitizeUrl(raw) {
+        if (typeof raw !== 'string') return null;
+        let trimmed = raw.trim();
+        if (!trimmed) return null;
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+          const isPrivate = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/i.test(trimmed);
+          trimmed = (isPrivate ? 'http://' : 'https://') + trimmed;
+        }
+        try {
+          const u = new URL(trimmed);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+          return u.toString();
+        } catch {
+          return null;
+        }
+      }
+
+      function applyParsedState(parsed) {
+        if (!parsed || typeof parsed !== 'object') return;
+        if (Array.isArray(parsed.shortcuts)) {
+          state.shortcuts = parsed.shortcuts
+            .filter((s) => s && typeof s === 'object')
+            .map((s) => {
+              const clean = sanitizeUrl(s.url);
+              if (!clean) return null;
+              return { ...s, url: clean };
+            })
+            .filter(Boolean);
+        }
+        if (Array.isArray(parsed.customCategories)) {
+          const seenCats = new Set();
+          state.customCategories = parsed.customCategories
+            .map((c) => (typeof c === 'string' ? c.trim().slice(0, 40) : ''))
+            .filter((c) => c && c !== '全部' && !seenCats.has(c) && seenCats.add(c));
+        }
+        if (parsed.activeCategory) state.activeCategory = parsed.activeCategory;
+        if (parsed.searchEngine && SEARCH_ENGINES[parsed.searchEngine]) {
+          state.searchEngine = parsed.searchEngine;
+        }
+        if (typeof parsed.backgroundEnabled === 'boolean') {
+          state.backgroundEnabled = parsed.backgroundEnabled;
+        }
+        if (['bing', 'custom', 'video'].includes(parsed.wallpaperMode)) {
+          state.wallpaperMode = parsed.wallpaperMode;
+        }
+        if (typeof parsed.wallpaperUrl === 'string') {
+          state.wallpaperUrl = parsed.wallpaperUrl;
+        }
+        if (typeof parsed.wallpaperTitle === 'string') {
+          state.wallpaperTitle = parsed.wallpaperTitle;
+        }
+        if (typeof parsed.wallpaperSource === 'string') {
+          state.wallpaperSource = parsed.wallpaperSource;
+        }
+        if (typeof parsed.videoUrl === 'string') {
+          state.videoUrl = parsed.videoUrl;
+        }
+        if (typeof parsed.videoPoster === 'string') {
+          state.videoPoster = parsed.videoPoster;
+        }
+        if (parsed.videoMode === 'balanced' || parsed.videoMode === 'energy-saver') {
+          state.videoMode = parsed.videoMode;
+        }
+        if (parsed.bing) {
+          state.bing = { ...state.bing, ...parsed.bing };
+        }
+        if (parsed.settings) {
+          state.settings = { ...state.settings, ...parsed.settings };
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            applyParsedState(JSON.parse(raw));
+          }
+
+          // If autoUpdate is enabled and the calendar day changed, reset dayOffset to Today (0)
+          const todayStr = getTodayDateString();
+          if (state.wallpaperMode === 'bing' && state.bing.autoUpdate && state.bing.lastFetchDate !== todayStr) {
+            state.bing.dayOffset = 0;
+            state.bing.cachedUrl = '';
+          }
+        } catch (err) {
+          console.error('Failed to load startpage state:', err);
+        }
+      }
+
+      function getAuthHeaders() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        return token ? { 'X-Homepage-Token': token } : {};
+      }
+
+      async function pushStateToServer() {
+        try {
+          const resp = await fetch('/api/state', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              ...getAuthHeaders(),
+            },
+            body: JSON.stringify(state),
+          });
+          if (resp.status === 401) {
+            showToast('服务端已开启编辑口令保护，当前仅保存在本地');
+          }
+        } catch {
+          // Offline or static preview fallback; localStorage already saved
+        }
+      }
+
+      async function syncStateFromServer() {
+        try {
+          const resp = await fetch('/api/state', { cache: 'no-store' });
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          if (payload && payload.exists && payload.state) {
+            applyParsedState(payload.state);
+            const todayStr = getTodayDateString();
+            if (state.wallpaperMode === 'bing' && state.bing.autoUpdate && state.bing.lastFetchDate !== todayStr) {
+              state.bing.dayOffset = 0;
+              state.bing.cachedUrl = '';
+            }
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch {}
+            applyWallpaper();
+            updateSearchEngineUI();
+            syncSettingsUI();
+            renderCategoryTabs();
+            renderShortcutsGrid();
+          } else {
+            // Seed server state on very first run
+            pushStateToServer();
+          }
+        } catch {
+          // Ignore network errors and use local state
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('本地存储空间已满 — 请尝试体积更小的壁纸图片。');
+        }
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(pushStateToServer, 300);
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        toastBanner.textContent = message;
+        toastBanner.classList.remove('opacity-0', 'translate-y-2');
+        toastBanner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.add('opacity-0', 'translate-y-2');
+          toastBanner.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      // =========================================================
+      // MICROSOFT BING DAILY WALLPAPER ENGINE & BACKDROP STYLING
+      // =========================================================
+      function applyBackdropEffects() {
+        const dim = Number(state.settings.bgDim ?? 0);
+        const blur = Number(state.settings.bgBlur ?? 0);
+        vignetteLayer.style.backgroundColor = (state.backgroundEnabled && dim > 0)
+          ? `rgba(0, 0, 0, ${(dim / 100).toFixed(2)})`
+          : 'transparent';
+        const blurVal = blur > 0 ? `blur(${blur}px)` : 'none';
+        wallpaperLayer.style.filter = blurVal;
+        wallpaperVideo.style.filter = blurVal;
+      }
+
+      function updateWallpaperPreviewCard() {
+        // Sync master toggle switch UI
+        btnToggleBgEnabled.classList.toggle('active', state.backgroundEnabled);
+        btnToggleBgEnabled.setAttribute('aria-checked', String(state.backgroundEnabled));
+        bgEnabledLabel.textContent = state.backgroundEnabled ? '开启' : '关闭';
+
+        // Sync video mode cards UI
+        document.querySelectorAll('.video-mode-card').forEach((card) => {
+          const active = card.dataset.videoMode === state.videoMode;
+          card.classList.toggle('border-sky-400', active);
+          card.classList.toggle('bg-sky-500/15', active);
+          card.classList.toggle('border-white/10', !active);
+        });
+
+        wpPreviewBadge.classList.add('hidden');
+        wpPreviewBadge.classList.remove('flex');
+        if (!state.backgroundEnabled) {
+          wpPreviewBox.style.backgroundImage = 'linear-gradient(135deg, #1b1e26 0%, #111319 100%)';
+          wpPreviewTitle.textContent = '背景已关闭（纯深色主题）';
+          wpPreviewSource.textContent = '极简省电外观';
+          return;
+        }
+
+        if (state.wallpaperMode === 'bing') {
+          const url = state.bing.cachedUrl || WALLPAPER_PRESETS[0].url;
+          wpPreviewBox.style.backgroundImage = `url("${url.replace(/"/g, '\\"')}")`;
+          wpPreviewTitle.textContent = state.bing.cachedCopyright || '微软 Bing 每日壁纸';
+          wpPreviewSource.textContent = `Microsoft Bing · ${formatBingDayText(state.bing.dayOffset || 0)}`;
+        } else if (state.wallpaperMode === 'video') {
+          const poster = state.videoPoster || WALLPAPER_PRESETS[0].url;
+          wpPreviewBox.style.backgroundImage = `url("${poster.replace(/"/g, '\\"')}")`;
+          wpPreviewBadge.classList.remove('hidden');
+          wpPreviewBadge.classList.add('flex');
+          wpPreviewTitle.textContent = state.wallpaperTitle || '动态视频背景';
+          wpPreviewSource.textContent = `${state.wallpaperSource || '视频壁纸'} · ${state.videoMode === 'balanced' ? '平衡模式' : '节能模式'}`;
+        } else {
+          if (state.wallpaperUrl) {
+            wpPreviewBox.style.backgroundImage = `url("${state.wallpaperUrl.replace(/"/g, '\\"')}")`;
+          } else {
+            wpPreviewBox.style.backgroundImage = 'linear-gradient(180deg, #070c18 0%, #162440 50%, #3f4459 100%)';
+          }
+          wpPreviewTitle.textContent = state.wallpaperTitle || '自定义静态壁纸';
+          wpPreviewSource.textContent = state.wallpaperSource || '用户自定义';
+        }
+      }
+
+      function stopWallpaperVideo() {
+        wallpaperVideo.pause();
+        wallpaperVideo.classList.add('hidden');
+        wallpaperVideo.removeAttribute('src');
+        wallpaperVideo.load();
+      }
+
+      function playWallpaperVideo(videoUrl, posterUrl) {
+        // Show poster on wallpaperLayer immediately so transition is seamless
+        setWallpaperImage(posterUrl || WALLPAPER_PRESETS[0].url);
+        wallpaperVideo.poster = posterUrl || '';
+        wallpaperVideo.loop = state.videoMode === 'balanced';
+        wallpaperVideo.muted = true;
+        wallpaperVideo.playsInline = true;
+
+        if (wallpaperVideo.getAttribute('src') !== videoUrl) {
+          wallpaperVideo.src = videoUrl;
+        }
+        wallpaperVideo.classList.remove('hidden');
+        wallpaperVideo.play().catch(() => {
+          // If autoplay is blocked or video unreachable, keep poster visible gracefully
+          wallpaperVideo.classList.add('hidden');
+        });
+      }
+
+      wallpaperVideo.addEventListener('error', () => {
+        wallpaperVideo.classList.add('hidden');
+      });
+
+      function setWallpaperImage(url) {
+        if (url && url.trim() !== '') {
+          const safeUrl = url.replace(/"/g, '\\"');
+          const fallbackUrl = WALLPAPER_PRESETS[0].url.replace(/"/g, '\\"');
+          wallpaperLayer.style.backgroundImage = `url("${safeUrl}"), url("${fallbackUrl}")`;
+        } else {
+          wallpaperLayer.style.backgroundImage = `
+            radial-gradient(ellipse at 50% 48%, rgba(164, 152, 168, 0.35) 0%, rgba(35, 52, 84, 0.45) 45%, rgba(8, 13, 26, 0.92) 100%),
+            linear-gradient(180deg, #070c18 0%, #162440 42%, #3f4459 56%, #0c1528 57%, #1c2d4a 100%)
+          `;
+        }
+      }
+
+      function formatBingDayText(offset) {
+        if (offset === 0) return '今天 (第 0 天)';
+        if (offset === 1) return '昨天 (第 1 天)';
+        return `${offset} 天前 (第 ${offset} 天)`;
+      }
+
+      function updateBingControlsUI() {
+        const isBing = state.wallpaperMode === 'bing';
+        const offset = Math.max(0, Math.min(7, Number(state.bing.dayOffset) || 0));
+        state.bing.dayOffset = offset;
+
+        bingActiveDot.classList.toggle('hidden', !isBing);
+        bingStatusBadge.textContent = isBing ? '已启用' : '未启用';
+        bingStatusBadge.className = isBing
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/30 text-sky-200 border border-sky-400/30'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-white/60 border border-white/15';
+
+        btnEnableBing.textContent = isBing ? 'Bing 已启用' : '使用 Bing 每日壁纸';
+        btnEnableBing.classList.toggle('opacity-75', isBing);
+
+        bingDayLabel.textContent = formatBingDayText(offset);
+        bingResolutionSelect.value = state.bing.resolution || 'UHD';
+        bingMktSelect.value = state.bing.mkt || 'zh-CN';
+        bingAutoUpdateCheckbox.checked = state.bing.autoUpdate !== false;
+
+        // Disable older at Day 7, disable newer at Day 0
+        btnBingOlder.disabled = offset >= 7;
+        btnBingNewer.disabled = offset <= 0;
+        pillBingOlder.disabled = offset >= 7;
+        pillBingNewer.disabled = offset <= 0;
+
+        // Update floating bottom-right Bing info pill visibility & text
+        const showPill = state.backgroundEnabled && isBing && state.settings.showBingPill !== false;
+        bingFloatingPill.classList.toggle('hidden', !showPill);
+
+        const shortDay = offset === 0 ? '今天' : `${offset}天前`;
+        const caption = state.bing.cachedCopyright || `微软 Bing 每日壁纸 · ${shortDay}`;
+        bingModalCaption.textContent = caption;
+        pillBingTitle.textContent = caption;
+        updateWallpaperPreviewCard();
+      }
+
+      async function fetchBingWallpaper(forceRefresh = false) {
+        const todayStr = getTodayDateString();
+        const offset = Math.max(0, Math.min(7, Number(state.bing.dayOffset) || 0));
+        const res = state.bing.resolution || 'UHD';
+        const mkt = state.bing.mkt || 'zh-CN';
+
+        // Use today's cached URL if parameters match and not forcing refresh
+        if (
+          !forceRefresh &&
+          state.bing.cachedUrl &&
+          state.bing.lastFetchDate === todayStr &&
+          state.bing.cachedKey === `${offset}_${res}_${mkt}`
+        ) {
+          setWallpaperImage(state.bing.cachedUrl);
+          updateBingControlsUI();
+          return;
+        }
+
+        bingModalCaption.textContent = '正在加载 Bing 每日壁纸...';
+        pillBingTitle.textContent = '正在加载 Bing 每日壁纸...';
+
+        // Primary: server-cached official Microsoft Bing endpoint
+        const localEndpoint = `/api/bing?idx=${offset}&res=${encodeURIComponent(res)}&mkt=${encodeURIComponent(mkt)}${forceRefresh ? '&force=1' : ''}`;
+
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 8000);
+          const response = await fetch(localEndpoint, { signal: controller.signal });
+          clearTimeout(timer);
+
+          if (!response.ok) throw new Error('Local Bing proxy error');
+          const data = await response.json();
+
+          if (data && data.url) {
+            state.bing.cachedUrl = data.url;
+            state.bing.cachedCopyright = data.copyright || `微软 Bing 每日壁纸 · ${formatBingDayText(offset)}`;
+            state.bing.lastFetchDate = todayStr;
+            state.bing.cachedKey = `${offset}_${res}_${mkt}`;
+            saveState();
+            setWallpaperImage(data.url);
+            updateBingControlsUI();
+            return;
+          }
+          throw new Error('Missing URL in Bing response');
+        } catch (err) {
+          // Secondary fallback: public CORS JSON API
+          const jsonEndpoint = `https://bing.biturl.top/?resolution=${encodeURIComponent(res)}&format=json&index=${offset}&mkt=${encodeURIComponent(mkt)}`;
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            const response = await fetch(jsonEndpoint, { signal: controller.signal });
+            clearTimeout(timer);
+            if (!response.ok) throw new Error('Fallback Bing JSON API error');
+            const data = await response.json();
+            if (data && data.url) {
+              state.bing.cachedUrl = data.url;
+              state.bing.cachedCopyright = data.copyright || `微软 Bing 每日壁纸 · ${formatBingDayText(offset)}`;
+              state.bing.lastFetchDate = todayStr;
+              state.bing.cachedKey = `${offset}_${res}_${mkt}`;
+              saveState();
+              setWallpaperImage(data.url);
+              updateBingControlsUI();
+              return;
+            }
+          } catch {}
+
+          // Final fallback to local static ridge wallpaper
+          state.bing.cachedUrl = WALLPAPER_PRESETS[0].url;
+          state.bing.cachedCopyright = `微软 Bing 每日壁纸 · ${formatBingDayText(offset)}`;
+          state.bing.lastFetchDate = todayStr;
+          state.bing.cachedKey = `${offset}_${res}_${mkt}`;
+          saveState();
+          setWallpaperImage(WALLPAPER_PRESETS[0].url);
+          updateBingControlsUI();
+        }
+      }
+
+      function applyWallpaper() {
+        applyBackdropEffects();
+        updateBingControlsUI();
+
+        if (!state.backgroundEnabled) {
+          stopWallpaperVideo();
+          wallpaperLayer.style.backgroundImage = 'none';
+          wallpaperLayer.style.backgroundColor = '#181b22';
+          updateWallpaperPreviewCard();
+          return;
+        }
+
+        wallpaperLayer.style.backgroundColor = '#0b1324';
+        if (state.wallpaperMode === 'bing') {
+          stopWallpaperVideo();
+          fetchBingWallpaper(false);
+        } else if (state.wallpaperMode === 'video' && state.videoUrl) {
+          playWallpaperVideo(state.videoUrl, state.videoPoster);
+        } else {
+          stopWallpaperVideo();
+          setWallpaperImage(state.wallpaperUrl);
+        }
+        updateWallpaperPreviewCard();
+      }
+
+      // =========================================================
+      // EDGE-STYLE RIGHT-CLICK CONTEXT MENU & CLEAN VIEW MODE
+      // =========================================================
+      function hideBgContextMenu() {
+        bgContextMenu.classList.add('hidden');
+      }
+
+      function setViewBgMode(enabled) {
+        isViewBgMode = enabled;
+        document.body.classList.toggle('view-bg-mode', enabled);
+        exitViewBgHint.classList.toggle('hidden', !enabled);
+        if (enabled) {
+          hideBgContextMenu();
+          wallpaperModal.classList.add('hidden');
+          settingsDrawer.classList.add('hidden');
+          closeCategoryModal();
+          closeShortcutModal();
+        }
+      }
+
+      document.addEventListener('contextmenu', (e) => {
+        // Allow native right-click menu on inputs, modals, drawers, header buttons, and shortcut tiles
+        if (
+          e.target.closest('input, textarea, select, button, a, .shortcut-card, .glass-panel, #bg-context-menu, #bing-floating-pill, header')
+        ) {
+          hideBgContextMenu();
+          return;
+        }
+        e.preventDefault();
+
+        const menuW = 192;
+        const menuH = 148;
+        const x = Math.min(e.clientX, window.innerWidth - menuW - 12);
+        const y = Math.min(e.clientY, window.innerHeight - menuH - 12);
+        bgContextMenu.style.left = `${Math.max(8, x)}px`;
+        bgContextMenu.style.top = `${Math.max(8, y)}px`;
+        bgContextMenu.classList.remove('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!bgContextMenu.contains(e.target)) {
+          hideBgContextMenu();
+        }
+        if (isViewBgMode && !e.target.closest('#bg-context-menu')) {
+          setViewBgMode(false);
+        }
+      });
+
+      document.getElementById('ctx-edit-bg').addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideBgContextMenu();
+        openWallpaperModal();
+      });
+
+      document.getElementById('ctx-view-bg').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setViewBgMode(true);
+      });
+
+      document.getElementById('ctx-refresh-page').addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideBgContextMenu();
+        window.location.reload();
+      });
+
+      exitViewBgHint.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setViewBgMode(false);
+      });
+
+      // =========================================================
+      // SEARCH BAR & MULTI-ENGINE HANDLERS
+      // =========================================================
+      function updateSearchEngineUI() {
+        const engine = SEARCH_ENGINES[state.searchEngine] || SEARCH_ENGINES.google;
+        currentEngineIcon.innerHTML = engine.iconHtml;
+        searchInput.placeholder = `使用 ${engine.name} 搜索或输入网址`;
+      }
+
+      engineSelectorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        engineDropdown.classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.engine-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.searchEngine = btn.dataset.engine;
+          updateSearchEngineUI();
+          saveState();
+          engineDropdown.classList.add('hidden');
+          searchInput.focus();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!engineDropdown.contains(e.target) && !engineSelectorBtn.contains(e.target)) {
+          engineDropdown.classList.add('hidden');
+        }
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchClearBtn.classList.toggle('hidden', searchInput.value.length === 0);
+      });
+
+      searchClearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClearBtn.classList.add('hidden');
+        searchInput.focus();
+      });
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const query = searchInput.value.trim();
+        if (!query) return;
+
+        // Navigate directly if input looks like a URL, domain, localhost, or IP(:port)
+        const hasSpace = /\s/.test(query);
+        const isExplicitHttp = /^https?:\/\/.+/i.test(query);
+        const isIpOrLocal = /^(localhost|(\d{1,3}\.){3}\d{1,3})(:\d{1,5})?(\/.*)?$/i.test(query);
+        const isHostWithPort = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*:\d{1,5}(\/.*)?$/.test(query);
+        const isDomain = /^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d{1,5})?(\/.*)?$/.test(query);
+
+        if (!hasSpace && (isExplicitHttp || isIpOrLocal || isHostWithPort || isDomain)) {
+          const targetUrl = sanitizeUrl(query);
+          if (targetUrl) {
+            window.location.href = targetUrl;
+            return;
+          }
+        }
+
+        const engine = SEARCH_ENGINES[state.searchEngine] || SEARCH_ENGINES.google;
+        window.location.href = engine.url + encodeURIComponent(query);
+      });
+
+      // =========================================================
+      // CATEGORY TABS & SHORTCUTS GRID RENDERING
+      // =========================================================
+      function getCategories() {
+        const set = new Set(['全部']);
+        if (Array.isArray(state.customCategories)) {
+          state.customCategories.forEach((cat) => {
+            if (cat && cat.trim() && cat.trim() !== '全部') {
+              set.add(cat.trim());
+            }
+          });
+        }
+        state.shortcuts.forEach((sc) => {
+          if (sc.category && sc.category.trim()) {
+            set.add(sc.category.trim());
+          }
+        });
+        return Array.from(set);
+      }
+
+      const categoryModal = document.getElementById('category-modal');
+      const categoryModalTitle = document.getElementById('category-modal-title');
+      const categoryForm = document.getElementById('category-form');
+      const categoryOriginalNameInput = document.getElementById('category-original-name');
+      const categoryNameInput = document.getElementById('category-name-input');
+
+      function openCategoryModal(existingName = '') {
+        categoryOriginalNameInput.value = existingName;
+        categoryNameInput.value = existingName;
+        categoryModalTitle.textContent = existingName ? '重命名分类' : '新建分类';
+        categoryModal.classList.remove('hidden');
+        setTimeout(() => {
+          categoryNameInput.focus();
+          categoryNameInput.select();
+        }, 40);
+      }
+
+      function closeCategoryModal() {
+        categoryModal.classList.add('hidden');
+      }
+
+      document.getElementById('close-category-modal').addEventListener('click', closeCategoryModal);
+      document.getElementById('cancel-category-modal').addEventListener('click', closeCategoryModal);
+      categoryModal.addEventListener('click', (e) => {
+        if (e.target === categoryModal) closeCategoryModal();
+      });
+
+      categoryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newName = categoryNameInput.value.trim().slice(0, 40);
+        const origName = categoryOriginalNameInput.value.trim();
+        if (!newName || newName === '全部') {
+          showToast('请输入有效的分类名称（不能为“全部”）');
+          return;
+        }
+        if (!Array.isArray(state.customCategories)) state.customCategories = [];
+
+        if (origName) {
+          if (origName !== newName) {
+            state.shortcuts.forEach((sc) => {
+              if ((sc.category || '默认') === origName) sc.category = newName;
+            });
+            state.customCategories = state.customCategories.map((c) => (c === origName ? newName : c));
+            if (!state.customCategories.includes(newName)) state.customCategories.push(newName);
+            state.customCategories = Array.from(new Set(state.customCategories));
+            if (state.activeCategory === origName) state.activeCategory = newName;
+          }
+          showToast(`分类已重命名为“${newName}”`);
+        } else {
+          if (!state.customCategories.includes(newName)) {
+            state.customCategories.push(newName);
+          }
+          state.activeCategory = newName;
+          showToast(`已新建分类“${newName}”`);
+        }
+
+        saveState();
+        renderCategoryTabs();
+        renderShortcutsGrid();
+        closeCategoryModal();
+      });
+
+      function deleteCategoryByName(catName) {
+        if (!catName || catName === '全部') return;
+        const affected = state.shortcuts.filter((s) => (s.category || '默认') === catName).length;
+        if (affected > 0) {
+          state.shortcuts.forEach((s) => {
+            if ((s.category || '默认') === catName) s.category = '默认';
+          });
+        }
+        if (Array.isArray(state.customCategories)) {
+          state.customCategories = state.customCategories.filter((c) => c !== catName);
+        }
+        if (state.activeCategory === catName) {
+          state.activeCategory = '全部';
+        }
+        saveState();
+        renderCategoryTabs();
+        renderShortcutsGrid();
+        showToast(affected > 0 ? `已删除分类“${catName}”，原快捷方式已移至“默认”` : `已删除分类“${catName}”`);
+      }
+
+      function renderCategoryTabs() {
+        categoryTabsBar.classList.toggle('hidden', !state.settings.showCategories);
+        btnToggleCategories.classList.toggle('bg-white/15', state.settings.showCategories);
+
+        const categories = getCategories();
+        if (!categories.includes(state.activeCategory)) {
+          state.activeCategory = '全部';
+        }
+
+        categoryTabsList.innerHTML = '';
+        categories.forEach((cat) => {
+          const count = cat === '全部'
+            ? state.shortcuts.length
+            : state.shortcuts.filter((s) => (s.category || '默认') === cat).length;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'inline-flex items-center';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = state.activeCategory === cat;
+          btn.className = `category-tab px-3.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
+            isActive ? 'is-active' : ''
+          }`;
+          btn.innerHTML = `<span>${escapeHtml(cat)}</span><span class="category-tab-count">${count}</span>`;
+          btn.addEventListener('click', () => {
+            state.activeCategory = cat;
+            saveState();
+            renderCategoryTabs();
+            renderShortcutsGrid();
+          });
+          wrap.appendChild(btn);
+
+          if (isEditMode && cat !== '全部') {
+            const renameBtn = document.createElement('button');
+            renameBtn.type = 'button';
+            renameBtn.title = `重命名分类“${cat}”`;
+            renameBtn.className = 'p-1 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition';
+            renameBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" /></svg>`;
+            renameBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openCategoryModal(cat);
+            });
+            wrap.appendChild(renameBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = `删除分类“${cat}”`;
+            delBtn.className = 'p-1 rounded-lg text-red-300/85 hover:text-red-200 hover:bg-red-500/25 transition';
+            delBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deleteCategoryByName(cat);
+            });
+            wrap.appendChild(delBtn);
+          }
+
+          categoryTabsList.appendChild(wrap);
+        });
+
+        const addCatBtn = document.createElement('button');
+        addCatBtn.type = 'button';
+        addCatBtn.title = '新建分类';
+        addCatBtn.className = 'category-tab-add px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1';
+        addCatBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>分类</span>`;
+        addCatBtn.addEventListener('click', () => openCategoryModal(''));
+        categoryTabsList.appendChild(addCatBtn);
+      }
+
+      const FAVICON_MISS_KEY = 'horizon.faviconMisses.v1';
+      const FAVICON_MISS_TTL_MS = 24 * 3600 * 1000;
+      let faviconMissMap = (() => {
+        try {
+          const raw = JSON.parse(localStorage.getItem(FAVICON_MISS_KEY) || '{}');
+          const now = Date.now();
+          const clean = {};
+          for (const [k, ts] of Object.entries(raw || {})) {
+            if (typeof ts === 'number' && now - ts < FAVICON_MISS_TTL_MS) clean[k] = ts;
+          }
+          return clean;
+        } catch {
+          return {};
+        }
+      })();
+
+      function markFaviconMiss(origin) {
+        if (!origin) return;
+        faviconMissMap[origin] = Date.now();
+        try {
+          localStorage.setItem(FAVICON_MISS_KEY, JSON.stringify(faviconMissMap));
+        } catch {}
+      }
+
+      function getFaviconInfo(siteUrl) {
+        try {
+          const u = new URL(siteUrl);
+          if (faviconMissMap[u.origin] && Date.now() - faviconMissMap[u.origin] < FAVICON_MISS_TTL_MS) {
+            return { origin: u.origin, url: '' };
+          }
+          return { origin: u.origin, url: `/api/favicon?url=${encodeURIComponent(u.origin)}` };
+        } catch {
+          return { origin: '', url: '' };
+        }
+      }
+
+      function getResponsiveColumns() {
+        const w = window.innerWidth;
+        const maxCols = Number(state.settings.columns) || 10;
+        if (w < 430) return 4;
+        if (w < 680) return 5;
+        if (w < 860) return Math.min(6, maxCols);
+        if (w < 1120) return Math.min(8, maxCols);
+        return maxCols;
+      }
+
+      function getTileDimensions() {
+        const size = state.settings.tileSize || 'md';
+        if (size === 'sm') return { box: 'tile-box-sm', img: 'tile-icon-img', badge: 'tile-fallback-badge text-xs', label: 'tile-label-sm' };
+        if (size === 'lg') return { box: 'tile-box-lg', img: 'tile-icon-img', badge: 'tile-fallback-badge text-base', label: 'tile-label-lg' };
+        return { box: 'tile-box-md', img: 'tile-icon-img', badge: 'tile-fallback-badge text-sm', label: 'tile-label-md' };
+      }
+
+      function renderShortcutsGrid() {
+        const cols = getResponsiveColumns();
+        shortcutsGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+        const dims = getTileDimensions();
+        const filtered = state.activeCategory === '全部'
+          ? state.shortcuts
+          : state.shortcuts.filter((s) => (s.category || '默认') === state.activeCategory);
+
+        shortcutCountBadge.textContent = `${state.shortcuts.length} 个快捷方式`;
+        shortcutsWrapper.classList.toggle('edit-mode-active', isEditMode);
+
+        shortcutsGrid.innerHTML = '';
+
+        filtered.forEach((sc) => {
+          const card = document.createElement('div');
+          card.className = 'shortcut-card shortcut-draggable group relative flex flex-col items-center cursor-pointer select-none';
+          card.draggable = true;
+          card.dataset.id = sc.id;
+
+          const favInfo = getFaviconInfo(sc.url);
+          const faviconUrl = favInfo.url;
+          const fallbackText = (sc.badgeText && sc.badgeText.trim()) || sc.name.trim().slice(0, 2).toUpperCase();
+          const badgeColor = sc.color || '#3b82f6';
+
+          card.innerHTML = `
+            <!-- Quick Context Menu / Edit Button on Hover -->
+            <button
+              type="button"
+              data-action="menu"
+              title="编辑快捷方式"
+              class="absolute -top-1.5 right-0.5 z-20 w-6 h-6 rounded-full bg-gray-900/90 hover:bg-blue-500 text-white/85 hover:text-white border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition shadow-md ${isEditMode ? '!hidden' : ''}"
+            >
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z" />
+              </svg>
+            </button>
+
+            <!-- Delete Badge when in Edit Mode -->
+            <button
+              type="button"
+              data-action="delete"
+              title="移除快捷方式"
+              class="${isEditMode ? 'flex' : 'hidden'} absolute -top-1.5 right-0.5 z-20 w-6 h-6 rounded-full bg-red-500 hover:bg-red-400 text-white border border-white/30 items-center justify-center shadow-md transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            <!-- Full-bleed Website Icon Tile -->
+            <div class="glass-tile ${dims.box} flex items-center justify-center overflow-hidden relative">
+              ${
+                faviconUrl
+                  ? `<img src="${escapeHtml(faviconUrl)}" alt="${escapeHtml(sc.name)}" class="${dims.img}" decoding="async" />`
+                  : ''
+              }
+              <span
+                class="fallback-badge ${faviconUrl ? 'hidden' : 'flex'} ${dims.badge} font-bold text-white shadow-inner"
+                style="background-color: ${escapeHtml(badgeColor)};"
+              >${escapeHtml(fallbackText)}</span>
+            </div>
+
+            <!-- Label -->
+            ${
+              state.settings.showLabels
+                ? `<span class="shortcut-label-pill ${dims.label} mt-2 text-center font-medium truncate leading-tight">${escapeHtml(sc.name)}</span>`
+                : ''
+            }
+          `;
+
+          // Handle favicon load fallback cleanly & cache 404 origins locally for 24h
+          const imgEl = card.querySelector('img');
+          const badgeEl = card.querySelector('.fallback-badge');
+          if (imgEl) {
+            imgEl.addEventListener('error', () => {
+              markFaviconMiss(favInfo.origin);
+              imgEl.classList.add('hidden');
+              badgeEl.classList.remove('hidden');
+              badgeEl.classList.add('flex');
+            });
+          }
+
+          // Click handlers
+          card.addEventListener('click', (e) => {
+            const actionBtn = e.target.closest('[data-action]');
+            if (actionBtn) {
+              e.stopPropagation();
+              const action = actionBtn.dataset.action;
+              if (action === 'menu') {
+                openShortcutModal(sc);
+              } else if (action === 'delete') {
+                deleteShortcutById(sc.id);
+              }
+              return;
+            }
+
+            if (isEditMode) {
+              openShortcutModal(sc);
+              return;
+            }
+
+            if (state.settings.openInNewTab) {
+              window.open(sc.url, '_blank', 'noopener,noreferrer');
+            } else {
+              window.location.href = sc.url;
+            }
+          });
+
+          // Drag-and-Drop Reordering Events
+          card.addEventListener('dragstart', (e) => {
+            draggedShortcutId = sc.id;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', sc.id);
+          });
+
+          card.addEventListener('dragend', () => {
+            draggedShortcutId = null;
+            card.classList.remove('dragging');
+            document.querySelectorAll('.shortcut-card').forEach((el) => el.classList.remove('drag-over'));
+          });
+
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedShortcutId && draggedShortcutId !== sc.id) {
+              card.classList.add('drag-over');
+            }
+          });
+
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over');
+          });
+
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            if (!draggedShortcutId || draggedShortcutId === sc.id) return;
+            reorderShortcuts(draggedShortcutId, sc.id);
+          });
+
+          shortcutsGrid.appendChild(card);
+        });
+
+        // Always append the "+ Add shortcut" tile at the end of the grid
+        const addTile = document.createElement('button');
+        addTile.type = 'button';
+        addTile.className = 'shortcut-card group flex flex-col items-center cursor-pointer focus:outline-none';
+        addTile.innerHTML = `
+          <div class="glass-tile-add ${dims.box} flex items-center justify-center text-white/80 group-hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          ${
+            state.settings.showLabels
+              ? `<span class="shortcut-label-pill ${dims.label} mt-2 text-center font-medium truncate leading-tight">添加快捷方式</span>`
+              : ''
+          }
+        `;
+        addTile.addEventListener('click', () => openShortcutModal(null));
+        shortcutsGrid.appendChild(addTile);
+      }
+
+      function reorderShortcuts(sourceId, targetId) {
+        const fromIndex = state.shortcuts.findIndex((s) => s.id === sourceId);
+        const toIndex = state.shortcuts.findIndex((s) => s.id === targetId);
+        if (fromIndex === -1 || toIndex === -1) return;
+
+        const [moved] = state.shortcuts.splice(fromIndex, 1);
+        state.shortcuts.splice(toIndex, 0, moved);
+        saveState();
+        renderShortcutsGrid();
+      }
+
+      function deleteShortcutById(id) {
+        state.shortcuts = state.shortcuts.filter((s) => s.id !== id);
+        saveState();
+        renderCategoryTabs();
+        renderShortcutsGrid();
+        showToast('快捷方式已删除');
+      }
+
+      // =========================================================
+      // EDIT MODE & TOP BAR CONTROLS
+      // =========================================================
+      function setEditMode(enabled) {
+        isEditMode = enabled;
+        editModeBanner.classList.toggle('hidden', !isEditMode);
+        btnEditMode.classList.toggle('bg-blue-500/35', isEditMode);
+        btnEditMode.classList.toggle('text-blue-200', isEditMode);
+        editModeLabel.textContent = isEditMode ? '完成' : '编辑';
+        renderCategoryTabs();
+        renderShortcutsGrid();
+      }
+
+      btnEditMode.addEventListener('click', () => setEditMode(!isEditMode));
+      btnDoneEditing.addEventListener('click', () => setEditMode(false));
+
+      btnToggleCategories.addEventListener('click', () => {
+        state.settings.showCategories = !state.settings.showCategories;
+        saveState();
+        renderCategoryTabs();
+      });
+
+      document.getElementById('btn-quick-stats').addEventListener('click', () => {
+        openShortcutModal(null);
+      });
+
+      // =========================================================
+      // ADD / EDIT SHORTCUT MODAL
+      // =========================================================
+      function renderBadgeColorPicker() {
+        badgeColorPicker.innerHTML = '';
+        BADGE_COLORS.forEach((hex) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = `w-6 h-6 rounded-full transition transform ${
+            selectedBadgeColor === hex ? 'ring-2 ring-white scale-110' : 'opacity-75 hover:opacity-100'
+          }`;
+          dot.style.backgroundColor = hex;
+          dot.addEventListener('click', () => {
+            selectedBadgeColor = hex;
+            renderBadgeColorPicker();
+          });
+          badgeColorPicker.appendChild(dot);
+        });
+      }
+
+      function openShortcutModal(shortcut) {
+        const categories = getCategories().filter((c) => c !== '全部');
+        if (categories.length === 0) categories.push('默认');
+
+        shortcutCategorySelect.innerHTML = '';
+        categories.forEach((cat) => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          shortcutCategorySelect.appendChild(opt);
+        });
+
+        shortcutNewCategoryInput.value = '';
+
+        if (shortcut) {
+          shortcutModalTitle.textContent = '编辑快捷方式';
+          shortcutIdInput.value = shortcut.id;
+          shortcutNameInput.value = shortcut.name;
+          shortcutUrlInput.value = shortcut.url;
+          shortcutCategorySelect.value = categories.includes(shortcut.category) ? shortcut.category : categories[0];
+          shortcutBadgeTextInput.value = shortcut.badgeText || '';
+          selectedBadgeColor = shortcut.color || BADGE_COLORS[0];
+          btnDeleteShortcutModal.classList.remove('hidden');
+        } else {
+          shortcutModalTitle.textContent = '添加快捷方式';
+          shortcutIdInput.value = '';
+          shortcutNameInput.value = '';
+          shortcutUrlInput.value = '';
+          shortcutCategorySelect.value =
+            state.activeCategory !== '全部' && categories.includes(state.activeCategory)
+              ? state.activeCategory
+              : categories[0];
+          shortcutBadgeTextInput.value = '';
+          selectedBadgeColor = BADGE_COLORS[Math.floor(Math.random() * BADGE_COLORS.length)];
+          btnDeleteShortcutModal.classList.add('hidden');
+        }
+
+        renderBadgeColorPicker();
+        shortcutModal.classList.remove('hidden');
+        setTimeout(() => shortcutNameInput.focus(), 50);
+      }
+
+      function closeShortcutModal() {
+        shortcutModal.classList.add('hidden');
+      }
+
+      document.getElementById('close-shortcut-modal').addEventListener('click', closeShortcutModal);
+      document.getElementById('cancel-shortcut-modal').addEventListener('click', closeShortcutModal);
+
+      shortcutModal.addEventListener('click', (e) => {
+        if (e.target === shortcutModal) closeShortcutModal();
+      });
+
+      btnDeleteShortcutModal.addEventListener('click', () => {
+        const id = shortcutIdInput.value;
+        if (id) {
+          deleteShortcutById(id);
+          closeCategoryModal();
+          closeShortcutModal();
+        }
+      });
+
+      shortcutForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = shortcutNameInput.value.trim();
+        const rawUrl = shortcutUrlInput.value.trim();
+        if (!name || !rawUrl) return;
+
+        const url = sanitizeUrl(rawUrl);
+        if (!url) {
+          showToast('请输入有效的 http:// 或 https:// 网址');
+          return;
+        }
+
+        const customCat = shortcutNewCategoryInput.value.trim();
+        const category = customCat || shortcutCategorySelect.value || '默认';
+        if (customCat && customCat !== '全部') {
+          if (!Array.isArray(state.customCategories)) state.customCategories = [];
+          if (!state.customCategories.includes(customCat)) state.customCategories.push(customCat);
+        }
+        const badgeText = shortcutBadgeTextInput.value.trim();
+        const existingId = shortcutIdInput.value;
+
+        if (existingId) {
+          const idx = state.shortcuts.findIndex((s) => s.id === existingId);
+          if (idx !== -1) {
+            state.shortcuts[idx] = {
+              ...state.shortcuts[idx],
+              name,
+              url,
+              category,
+              badgeText,
+              color: selectedBadgeColor,
+            };
+          }
+          showToast('快捷方式已更新');
+        } else {
+          state.shortcuts.push({
+            id: 'sc-' + Date.now(),
+            name,
+            url,
+            category,
+            badgeText,
+            color: selectedBadgeColor,
+          });
+          showToast('快捷方式已添加');
+        }
+
+        saveState();
+        renderCategoryTabs();
+        renderShortcutsGrid();
+        closeShortcutModal();
+      });
+
+      // =========================================================
+      // WALLPAPER MODAL & BING ENGINE HANDLERS
+      // =========================================================
+      function openWallpaperModal() {
+        customWallpaperUrlInput.value =
+          state.wallpaperMode === 'custom'
+            ? (state.wallpaperUrl || '')
+            : state.wallpaperMode === 'video'
+              ? (state.videoUrl || '')
+              : '';
+        syncBackdropSlidersUI();
+        updateBingControlsUI();
+        renderWallpaperPresets();
+        updateWallpaperPreviewCard();
+        wallpaperModal.classList.remove('hidden');
+      }
+
+      btnToggleBgEnabled.addEventListener('click', () => {
+        state.backgroundEnabled = !state.backgroundEnabled;
+        saveState();
+        applyWallpaper();
+        showToast(state.backgroundEnabled ? '背景显示已开启' : '已切换为极简纯深色背景');
+      });
+
+      document.getElementById('btn-modal-view-bg').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setViewBgMode(true);
+      });
+
+      document.querySelectorAll('.video-mode-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          state.videoMode = card.dataset.videoMode;
+          saveState();
+          if (state.wallpaperMode === 'video' && state.backgroundEnabled) {
+            wallpaperVideo.loop = state.videoMode === 'balanced';
+            if (wallpaperVideo.paused) {
+              wallpaperVideo.play().catch(() => {});
+            }
+          }
+          updateWallpaperPreviewCard();
+          showToast(state.videoMode === 'balanced' ? '视频壁纸已设为：平衡模式（循环播放）' : '视频壁纸已设为：节能模式（单次播放）');
+        });
+      });
+
+      function changeBingDay(delta) {
+        const nextDay = Math.max(0, Math.min(7, (Number(state.bing.dayOffset) || 0) + delta));
+        if (nextDay === state.bing.dayOffset && state.wallpaperMode === 'bing') return;
+        state.backgroundEnabled = true;
+        state.wallpaperMode = 'bing';
+        state.bing.dayOffset = nextDay;
+        saveState();
+        updateBingControlsUI();
+        renderWallpaperPresets();
+        fetchBingWallpaper(false);
+      }
+
+      btnEnableBing.addEventListener('click', () => {
+        state.backgroundEnabled = true;
+        state.wallpaperMode = 'bing';
+        saveState();
+        applyWallpaper();
+        renderWallpaperPresets();
+        showToast('已切换为微软 Bing 每日壁纸');
+      });
+
+      btnBingOlder.addEventListener('click', () => changeBingDay(1));
+      btnBingNewer.addEventListener('click', () => changeBingDay(-1));
+      pillBingOlder.addEventListener('click', () => changeBingDay(1));
+      pillBingNewer.addEventListener('click', () => changeBingDay(-1));
+
+      document.getElementById('pill-bing-info-btn').addEventListener('click', openWallpaperModal);
+
+      bingResolutionSelect.addEventListener('change', () => {
+        state.backgroundEnabled = true;
+        state.wallpaperMode = 'bing';
+        state.bing.resolution = bingResolutionSelect.value;
+        saveState();
+        fetchBingWallpaper(true);
+        showToast(`Bing 壁纸清晰度已设为 ${state.bing.resolution}`);
+      });
+
+      bingMktSelect.addEventListener('change', () => {
+        state.backgroundEnabled = true;
+        state.wallpaperMode = 'bing';
+        state.bing.mkt = bingMktSelect.value;
+        saveState();
+        fetchBingWallpaper(true);
+        showToast(`Bing 壁纸图库区域已设为 ${state.bing.mkt}`);
+      });
+
+      bingAutoUpdateCheckbox.addEventListener('change', () => {
+        state.bing.autoUpdate = bingAutoUpdateCheckbox.checked;
+        saveState();
+      });
+
+      btnBingRefresh.addEventListener('click', () => {
+        state.backgroundEnabled = true;
+        state.wallpaperMode = 'bing';
+        saveState();
+        fetchBingWallpaper(true);
+        showToast('正在刷新 Bing 每日壁纸...');
+      });
+
+      function syncBackdropSlidersUI() {
+        const dim = Number(state.settings.bgDim ?? 20);
+        const blur = Number(state.settings.bgBlur ?? 0);
+        bgDimSlider.value = dim;
+        bgDimValue.textContent = `${dim}%`;
+        bgBlurSlider.value = blur;
+        bgBlurValue.textContent = `${blur}px`;
+      }
+
+      bgDimSlider.addEventListener('input', () => {
+        state.settings.bgDim = Number(bgDimSlider.value);
+        bgDimValue.textContent = `${state.settings.bgDim}%`;
+        applyBackdropEffects();
+        saveState();
+      });
+
+      bgBlurSlider.addEventListener('input', () => {
+        state.settings.bgBlur = Number(bgBlurSlider.value);
+        bgBlurValue.textContent = `${state.settings.bgBlur}px`;
+        applyBackdropEffects();
+        saveState();
+      });
+
+      function renderWallpaperPresets() {
+        wallpaperPresetsGrid.innerHTML = '';
+        WALLPAPER_PRESETS.forEach((preset) => {
+          const isVideo = preset.type === 'video';
+          const isSelected =
+            state.backgroundEnabled &&
+            (isVideo
+              ? state.wallpaperMode === 'video' && state.videoUrl === preset.url
+              : state.wallpaperMode === 'custom' && state.wallpaperUrl === preset.url);
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `group relative h-20 rounded-2xl overflow-hidden border-2 transition text-left ${
+            isSelected ? 'border-sky-400 ring-2 ring-sky-400/30' : 'border-white/15 hover:border-white/40'
+          }`;
+
+          const thumbUrl = isVideo ? preset.poster : preset.url;
+          const bgStyle = thumbUrl
+            ? `background-image: url('${thumbUrl}'); background-size: cover; background-position: center;`
+            : `background: linear-gradient(180deg, #070c18 0%, #162440 50%, #3f4459 100%);`;
+
+          card.innerHTML = `
+            <div class="absolute inset-0 transition-transform duration-300 group-hover:scale-105" style="${bgStyle}"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
+            ${
+              isVideo
+                ? `<span class="absolute top-1.5 left-1.5 w-6 h-5 rounded-md bg-black/60 backdrop-blur-sm border border-white/15 flex items-center justify-center text-white/90" title="动态视频壁纸">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                  </span>`
+                : ''
+            }
+            ${
+              isSelected
+                ? `<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center shadow">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                  </span>`
+                : ''
+            }
+            <span class="absolute bottom-2 left-2.5 right-2 text-[11px] font-medium text-white truncate">${preset.name}</span>
+          `;
+
+          card.addEventListener('click', () => {
+            state.backgroundEnabled = true;
+            state.wallpaperTitle = preset.name;
+            state.wallpaperSource = preset.source || '内置精选';
+            if (isVideo) {
+              state.wallpaperMode = 'video';
+              state.videoUrl = preset.url;
+              state.videoPoster = preset.poster;
+              customWallpaperUrlInput.value = preset.url;
+            } else {
+              state.wallpaperMode = 'custom';
+              state.wallpaperUrl = preset.url;
+              customWallpaperUrlInput.value = preset.url;
+            }
+            applyWallpaper();
+            saveState();
+            renderWallpaperPresets();
+            showToast(`壁纸已切换为：${preset.name}`);
+          });
+
+          wallpaperPresetsGrid.appendChild(card);
+        });
+      }
+
+      document.getElementById('btn-wallpaper-modal').addEventListener('click', () => {
+        openWallpaperModal();
+        if (galleryResultsGrid.dataset.loaded !== '1') {
+          loadGalleryWallpapers(false);
+        }
+      });
+
+      // Online Gallery (Unsplash + Wallhaven)
+      const gallerySearchForm = document.getElementById('gallery-search-form');
+      const gallerySearchInput = document.getElementById('gallery-search-input');
+      const galleryResultsGrid = document.getElementById('gallery-results-grid');
+      const btnGalleryRandom = document.getElementById('btn-gallery-random');
+      let activeGallerySource = 'unsplash';
+
+      document.querySelectorAll('.gallery-source-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeGallerySource = btn.dataset.gallerySource;
+          document.querySelectorAll('.gallery-source-btn').forEach((b) => {
+            const on = b.dataset.gallerySource === activeGallerySource;
+            b.classList.toggle('bg-sky-500/30', on);
+            b.classList.toggle('text-sky-200', on);
+            b.classList.toggle('text-white/65', !on);
+          });
+          loadGalleryWallpapers(false);
+        });
+      });
+
+      async function loadGalleryWallpapers(force = false) {
+        const q = gallerySearchInput.value.trim();
+        galleryResultsGrid.innerHTML = `<div class="col-span-3 text-center text-xs text-white/55 py-5">正在从 ${activeGallerySource === 'unsplash' ? 'Unsplash' : 'Wallhaven'} 加载高清壁纸...</div>`;
+        try {
+          const endpoint = `/api/${activeGallerySource}?q=${encodeURIComponent(q)}${force ? '&force=1' : ''}`;
+          const resp = await fetch(endpoint);
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+          const list = Array.isArray(data?.results) ? data.results : [];
+          galleryResultsGrid.dataset.loaded = '1';
+
+          if (list.length === 0) {
+            galleryResultsGrid.innerHTML = `<div class="col-span-3 text-center text-xs text-white/50 py-5">未找到匹配壁纸，换个关键词试试</div>`;
+            return;
+          }
+
+          galleryResultsGrid.innerHTML = '';
+          list.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isSelected = state.backgroundEnabled && state.wallpaperMode === 'custom' && state.wallpaperUrl === item.url;
+            btn.className = `group relative h-20 rounded-xl overflow-hidden border-2 transition text-left ${
+              isSelected ? 'border-sky-400 ring-2 ring-sky-400/30' : 'border-white/15 hover:border-white/40'
+            }`;
+            btn.innerHTML = `
+              <img src="${escapeHtml(item.thumb)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+              <span class="absolute bottom-1.5 left-2 right-2 text-[10px] font-medium text-white/95 truncate">${escapeHtml(item.author || item.title)}</span>
+            `;
+            btn.addEventListener('click', () => {
+              state.backgroundEnabled = true;
+              state.wallpaperMode = 'custom';
+              state.wallpaperUrl = item.url;
+              state.wallpaperTitle = item.title || '在线精选壁纸';
+              state.wallpaperSource = `${activeGallerySource === 'unsplash' ? 'Unsplash' : 'Wallhaven'} · ${item.author || '摄影师'}`;
+              customWallpaperUrlInput.value = item.url;
+              applyWallpaper();
+              saveState();
+              renderWallpaperPresets();
+              loadGalleryWallpapers(false);
+              showToast('在线壁纸已应用');
+            });
+            galleryResultsGrid.appendChild(btn);
+          });
+        } catch (err) {
+          galleryResultsGrid.innerHTML = `<div class="col-span-3 text-center text-xs text-red-300/85 py-5">加载失败：${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      gallerySearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadGalleryWallpapers(false);
+      });
+
+      btnGalleryRandom.addEventListener('click', () => {
+        loadGalleryWallpapers(true);
+      });
+
+      document.getElementById('close-wallpaper-modal').addEventListener('click', () => {
+        wallpaperModal.classList.add('hidden');
+      });
+
+      wallpaperModal.addEventListener('click', (e) => {
+        if (e.target === wallpaperModal) wallpaperModal.classList.add('hidden');
+      });
+
+      document.getElementById('btn-apply-wallpaper-url').addEventListener('click', () => {
+        const url = customWallpaperUrlInput.value.trim();
+        state.backgroundEnabled = true;
+        const looksLikeVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
+        if (looksLikeVideo) {
+          state.wallpaperMode = 'video';
+          state.videoUrl = url;
+          state.videoPoster = WALLPAPER_PRESETS[0].url;
+          state.wallpaperTitle = '自定义动态视频';
+          state.wallpaperSource = '外部视频链接';
+        } else {
+          state.wallpaperMode = 'custom';
+          state.wallpaperUrl = url;
+          state.wallpaperTitle = url ? '自定义网络壁纸' : '极简夜空';
+          state.wallpaperSource = url ? '外部图片链接' : '内置渐变背景';
+        }
+        applyWallpaper();
+        saveState();
+        renderWallpaperPresets();
+        showToast(looksLikeVideo ? '自定义视频壁纸已应用' : '自定义壁纸已应用');
+      });
+
+      wallpaperFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = reader.result;
+          let finalUrl = dataUrl;
+          let sourceLabel = '本地相册文件';
+          try {
+            const resp = await fetch('/api/wallpaper', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...getAuthHeaders(),
+              },
+              body: JSON.stringify({ dataUrl }),
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.url) {
+                finalUrl = data.url;
+                sourceLabel = '服务器托管壁纸';
+              }
+            }
+          } catch {
+            // Fall back to dataUrl in localStorage if server upload unavailable
+          }
+          state.backgroundEnabled = true;
+          state.wallpaperMode = 'custom';
+          state.wallpaperUrl = finalUrl;
+          state.wallpaperTitle = file.name || '本地上传图片';
+          state.wallpaperSource = sourceLabel;
+          customWallpaperUrlInput.value = '';
+          applyWallpaper();
+          saveState();
+          renderWallpaperPresets();
+          showToast('本地图片已应用');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // =========================================================
+      // SETTINGS DRAWER & JSON BACKUP / RESTORE
+      // =========================================================
+      function syncSettingsUI() {
+        settingColsSlider.value = state.settings.columns;
+        settingColsValue.textContent = `${state.settings.columns} 列`;
+        settingShowLabels.checked = state.settings.showLabels;
+        settingShowCategories.checked = state.settings.showCategories;
+        settingOpenNewTab.checked = state.settings.openInNewTab;
+        settingShowBingPill.checked = state.settings.showBingPill !== false;
+
+        document.querySelectorAll('.tile-size-btn').forEach((btn) => {
+          const active = btn.dataset.size === state.settings.tileSize;
+          btn.classList.toggle('bg-blue-500/30', active);
+          btn.classList.toggle('border-blue-400', active);
+        });
+      }
+
+      document.getElementById('btn-settings-drawer').addEventListener('click', () => {
+        syncSettingsUI();
+        settingsDrawer.classList.remove('hidden');
+      });
+
+      document.getElementById('close-settings-drawer').addEventListener('click', () => {
+        settingsDrawer.classList.add('hidden');
+      });
+
+      settingsDrawer.addEventListener('click', (e) => {
+        if (e.target === settingsDrawer) settingsDrawer.classList.add('hidden');
+      });
+
+      settingColsSlider.addEventListener('input', () => {
+        state.settings.columns = Number(settingColsSlider.value);
+        settingColsValue.textContent = `${state.settings.columns} 列`;
+        saveState();
+        renderShortcutsGrid();
+      });
+
+      document.querySelectorAll('.tile-size-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.tileSize = btn.dataset.size;
+          saveState();
+          syncSettingsUI();
+          renderShortcutsGrid();
+        });
+      });
+
+      settingShowLabels.addEventListener('change', () => {
+        state.settings.showLabels = settingShowLabels.checked;
+        saveState();
+        renderShortcutsGrid();
+      });
+
+      settingShowCategories.addEventListener('change', () => {
+        state.settings.showCategories = settingShowCategories.checked;
+        saveState();
+        renderCategoryTabs();
+      });
+
+      settingOpenNewTab.addEventListener('change', () => {
+        state.settings.openInNewTab = settingOpenNewTab.checked;
+        saveState();
+      });
+
+      settingShowBingPill.addEventListener('change', () => {
+        state.settings.showBingPill = settingShowBingPill.checked;
+        saveState();
+        updateBingControlsUI();
+      });
+
+      // Export JSON Backup
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const exportPayload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          ...state,
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `horizon-startpage-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('备份 JSON 文件已下载');
+      });
+
+      // Import JSON Backup
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (!Array.isArray(imported.shortcuts)) {
+              throw new Error('Invalid backup format');
+            }
+            applyParsedState(imported);
+            saveState();
+            applyWallpaper();
+            updateSearchEngineUI();
+            syncSettingsUI();
+            renderCategoryTabs();
+            renderShortcutsGrid();
+            showToast(`已成功恢复 ${state.shortcuts.length} 个快捷方式`);
+          } catch {
+            showToast('无效的 JSON 备份文件');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Two-step Reset Defaults (avoids native confirm())
+      const btnResetDefaults = document.getElementById('btn-reset-defaults');
+      btnResetDefaults.addEventListener('click', () => {
+        if (!pendingResetConfirm) {
+          pendingResetConfirm = true;
+          btnResetDefaults.textContent = '再次点击以确认重置';
+          btnResetDefaults.classList.add('bg-red-500/40');
+          setTimeout(() => {
+            pendingResetConfirm = false;
+            btnResetDefaults.textContent = '恢复默认快捷方式与布局';
+            btnResetDefaults.classList.remove('bg-red-500/40');
+          }, 3500);
+          return;
+        }
+
+        pendingResetConfirm = false;
+        btnResetDefaults.textContent = '恢复默认快捷方式与布局';
+        btnResetDefaults.classList.remove('bg-red-500/40');
+
+        state = {
+          shortcuts: [...DEFAULT_SHORTCUTS],
+          activeCategory: '全部',
+          searchEngine: 'google',
+          backgroundEnabled: true,
+          wallpaperMode: 'bing',
+          wallpaperUrl: WALLPAPER_PRESETS[0].url,
+          wallpaperTitle: '星空雪山脊',
+          wallpaperSource: 'Unsplash 精选摄影',
+          videoUrl: '',
+          videoPoster: '',
+          videoMode: 'balanced',
+          bing: {
+            dayOffset: 0,
+            resolution: 'UHD',
+            mkt: 'zh-CN',
+            autoUpdate: true,
+            lastFetchDate: '',
+            cachedUrl: '',
+            cachedCopyright: '',
+          },
+          settings: {
+            columns: 10,
+            tileSize: 'md',
+            showLabels: true,
+            showCategories: true,
+            openInNewTab: false,
+            showBingPill: true,
+            bgDim: 20,
+            bgBlur: 0,
+          },
+        };
+        saveState();
+        applyWallpaper();
+        updateSearchEngineUI();
+        syncSettingsUI();
+        renderCategoryTabs();
+        renderShortcutsGrid();
+        showToast('已恢复默认起始页设置');
+      });
+
+      // Utility: Safe HTML escaping
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Keyboard shortcut: Escape closes open modals/drawers or exits View-Background mode
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (isViewBgMode) setViewBgMode(false);
+          hideBgContextMenu();
+          closeCategoryModal();
+          closeShortcutModal();
+          wallpaperModal.classList.add('hidden');
+          settingsDrawer.classList.add('hidden');
+          engineDropdown.classList.add('hidden');
+          if (isEditMode) setEditMode(false);
+        }
+      });
+
+      // Recompute responsive grid columns on resize
+      window.addEventListener('resize', renderShortcutsGrid);
+
+      // Initialize App
+      loadState();
+      applyWallpaper();
+      updateSearchEngineUI();
+      syncSettingsUI();
+      renderCategoryTabs();
+      renderShortcutsGrid();
+      syncStateFromServer();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
