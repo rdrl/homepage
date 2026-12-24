@@ -4,6 +4,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -375,6 +376,246 @@ async function handleGetFavicon(reqUrl, res) {
   return res.end('Not Found');
 }
 
+const SYSTEM_EXCLUDED_FS_RE = /^(?:fuse(?:\.|$)|rclone|tmpfs|devtmpfs|squashfs|efivarfs|overlay|proc|sysfs|cgroup2?|devpts|mqueue|hugetlbfs|pstore|securityfs|debugfs|tracefs|configfs|rpc_pipefs|autofs|binfmt_misc|bpf|nsfs|ramfs)/i;
+const SYSTEM_ALLOWED_FS_RE = /^(?:ext[234]|xfs|btrfs|vfat|fat32|ntfs|nfs4?|zfs|f2fs|apfs)$/i;
+const SYSTEM_DISK_CACHE_MS = 15000;
+const SYSTEM_RESPONSE_CACHE_MS = 1500;
+const SYSTEM_STATFS_TIMEOUT_MS = 2000;
+
+let lastCpuSample = null;
+let cachedDiskStats = { ts: 0, disks: [] };
+let cachedSystemPayload = { ts: 0, data: null };
+
+function unescapeMountField(str) {
+  return str
+    .replace(/\\040/g, ' ')
+    .replace(/\\011/g, '\t')
+    .replace(/\\012/g, '\n')
+    .replace(/\\134/g, '\\');
+}
+
+function formatDiskLabel(mountpoint) {
+  if (mountpoint === '/') return '系统盘';
+  if (mountpoint === '/srv/oc/data') return '数据盘';
+  if (mountpoint === '/srv/oc/amd') return 'AMD 盘';
+  const base = path.posix.basename(mountpoint);
+  return base || mountpoint;
+}
+
+async function readCpuTimes() {
+  try {
+    const raw = await fsp.readFile('/proc/stat', 'utf8');
+    const firstLine = raw.split('\n', 1)[0] || '';
+    const match = /^cpu\s+(.+)$/.exec(firstLine.trim());
+    if (match) {
+      const nums = match[1].trim().split(/\s+/).map(Number);
+      const user = nums[0] || 0;
+      const nice = nums[1] || 0;
+      const system = nums[2] || 0;
+      const idle = nums[3] || 0;
+      const iowait = nums[4] || 0;
+      const irq = nums[5] || 0;
+      const softirq = nums[6] || 0;
+      const steal = nums[7] || 0;
+      const idleAll = idle + iowait;
+      const total = user + nice + system + idleAll + irq + softirq + steal;
+      return { idle: idleAll, total, ts: Date.now() };
+    }
+  } catch {
+    // fallback to os.cpus()
+  }
+  let idle = 0;
+  let total = 0;
+  for (const cpu of os.cpus()) {
+    idle += cpu.times.idle;
+    total += cpu.times.user + cpu.times.nice + cpu.times.sys + cpu.times.idle + cpu.times.irq;
+  }
+  return { idle, total, ts: Date.now() };
+}
+
+async function sampleCpuPercent() {
+  const nowSample = await readCpuTimes();
+  let prev = lastCpuSample;
+  if (!prev || nowSample.ts - prev.ts > 60000 || nowSample.total < prev.total) {
+    prev = nowSample;
+    await new Promise((r) => setTimeout(r, 150));
+    const second = await readCpuTimes();
+    lastCpuSample = second;
+    const totalDelta = second.total - prev.total;
+    const idleDelta = second.idle - prev.idle;
+    if (totalDelta <= 0) return 0;
+    return Math.max(0, Math.min(100, ((totalDelta - idleDelta) / totalDelta) * 100));
+  }
+  if (nowSample.ts - prev.ts < 200) {
+    return cachedSystemPayload.data?.cpu?.percent ?? 0;
+  }
+  lastCpuSample = nowSample;
+  const totalDelta = nowSample.total - prev.total;
+  const idleDelta = nowSample.idle - prev.idle;
+  if (totalDelta <= 0) return 0;
+  return Math.max(0, Math.min(100, ((totalDelta - idleDelta) / totalDelta) * 100));
+}
+
+async function readMemoryStats() {
+  try {
+    const raw = await fsp.readFile('/proc/meminfo', 'utf8');
+    const kv = {};
+    for (const line of raw.split('\n')) {
+      const m = /^([A-Za-z0-9_()]+):\s+(\d+)\s*kB/i.exec(line);
+      if (m) kv[m[1]] = Number(m[2]) * 1024;
+    }
+    const total = kv.MemTotal || 0;
+    const available = kv.MemAvailable ?? ((kv.MemFree || 0) + (kv.Buffers || 0) + (kv.Cached || 0));
+    if (total > 0) {
+      const used = Math.max(0, total - available);
+      const swapTotal = kv.SwapTotal || 0;
+      const swapFree = kv.SwapFree || 0;
+      const swapUsed = Math.max(0, swapTotal - swapFree);
+      return {
+        total,
+        used,
+        available,
+        percent: Number(((used / total) * 100).toFixed(1)),
+        swapTotal,
+        swapUsed,
+        swapPercent: swapTotal > 0 ? Number(((swapUsed / swapTotal) * 100).toFixed(1)) : 0,
+      };
+    }
+  } catch {
+    // fallback to os module
+  }
+  const total = os.totalmem();
+  const available = os.freemem();
+  const used = Math.max(0, total - available);
+  return {
+    total,
+    used,
+    available,
+    percent: total > 0 ? Number(((used / total) * 100).toFixed(1)) : 0,
+    swapTotal: 0,
+    swapUsed: 0,
+    swapPercent: 0,
+  };
+}
+
+function statfsWithTimeout(mountpoint, timeoutMs) {
+  let timer;
+  return Promise.race([
+    fsp.statfs(mountpoint),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('STATFS_TIMEOUT')), timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function readDiskStats() {
+  if (cachedDiskStats.disks.length > 0 && Date.now() - cachedDiskStats.ts < SYSTEM_DISK_CACHE_MS) {
+    return cachedDiskStats.disks;
+  }
+
+  let mountEntries = [];
+  try {
+    const raw = await fsp.readFile('/proc/self/mounts', 'utf8');
+    const byDevice = new Map();
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      const parts = line.split(' ');
+      if (parts.length < 3) continue;
+      const dev = unescapeMountField(parts[0]);
+      const mp = unescapeMountField(parts[1]);
+      const fstype = parts[2];
+
+      if (SYSTEM_EXCLUDED_FS_RE.test(fstype)) continue;
+      if (!SYSTEM_ALLOWED_FS_RE.test(fstype)) continue;
+      if (/gdrive|rclone/i.test(dev) || /gdrive/i.test(mp)) continue;
+      if (
+        mp === '/boot' ||
+        mp.startsWith('/boot/') ||
+        mp.startsWith('/run/') ||
+        mp.startsWith('/dev/') ||
+        mp.startsWith('/proc/') ||
+        mp.startsWith('/sys/') ||
+        mp.startsWith('/snap/')
+      ) {
+        continue;
+      }
+
+      const existing = byDevice.get(dev);
+      if (!existing || mp.length < existing.mp.length) {
+        byDevice.set(dev, { dev, mp, fstype });
+      }
+    }
+    mountEntries = Array.from(byDevice.values());
+  } catch {
+    mountEntries = [];
+  }
+
+  const results = await Promise.all(
+    mountEntries.map(async ({ dev, mp, fstype }) => {
+      try {
+        const st = await statfsWithTimeout(mp, SYSTEM_STATFS_TIMEOUT_MS);
+        const total = Number(st.bsize) * Number(st.blocks);
+        if (!Number.isFinite(total) || total <= 0) return null;
+        const free = Number(st.bsize) * Number(st.bfree);
+        const avail = Number(st.bsize) * Number(st.bavail);
+        const used = Math.max(0, total - free);
+        const denom = used + avail;
+        const percent = denom > 0 ? Math.min(100, (used / denom) * 100) : 0;
+        return {
+          mount: mp,
+          device: dev,
+          label: formatDiskLabel(mp),
+          fs: fstype,
+          total,
+          used,
+          avail,
+          percent: Number(percent.toFixed(1)),
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const disks = results.filter(Boolean).sort((a, b) => {
+    if (a.mount === '/') return -1;
+    if (b.mount === '/') return 1;
+    if (a.mount === '/srv/oc/data') return -1;
+    if (b.mount === '/srv/oc/data') return 1;
+    return a.mount.localeCompare(b.mount);
+  });
+
+  cachedDiskStats = { ts: Date.now(), disks };
+  return disks;
+}
+
+async function handleGetSystem(res) {
+  if (cachedSystemPayload.data && Date.now() - cachedSystemPayload.ts < SYSTEM_RESPONSE_CACHE_MS) {
+    return sendJson(res, 200, cachedSystemPayload.data);
+  }
+  const [cpuPercent, memory, disks] = await Promise.all([
+    sampleCpuPercent(),
+    readMemoryStats(),
+    readDiskStats(),
+  ]);
+  const [load1, load5, load15] = os.loadavg();
+  const data = {
+    ts: Date.now(),
+    uptimeSec: Math.floor(os.uptime()),
+    cpu: {
+      percent: Number(cpuPercent.toFixed(1)),
+      cores: os.cpus().length || 1,
+      load1: Number(load1.toFixed(2)),
+      load5: Number(load5.toFixed(2)),
+      load15: Number(load15.toFixed(2)),
+    },
+    memory,
+    disks,
+  };
+  cachedSystemPayload = { ts: Date.now(), data };
+  return sendJson(res, 200, data);
+}
+
 const galleryCache = new Map();
 
 async function handleGetUnsplash(reqUrl, res) {
@@ -573,6 +814,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       return sendJson(res, 200, { url: `/data/wallpapers/${filename}` });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/system') {
+      return await handleGetSystem(res);
     }
 
     if (req.method === 'GET' && pathname === '/api/bing') {

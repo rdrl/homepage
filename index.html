@@ -515,6 +515,311 @@
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(255, 255, 255, 0.38);
     }
+
+    /* Server System Monitor Strip (CPU / Memory / Disks excluding gdrive) */
+    #sys-monitor-section {
+      width: 100%;
+      max-width: 960px;
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.32s ease;
+    }
+
+    body.view-bg-mode #sys-monitor-section {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .sys-monitor-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      max-width: 100%;
+      padding: 9px 14px;
+      border-radius: 18px;
+      background: rgba(12, 24, 42, 0.52);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid rgba(186, 230, 253, 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 26px rgba(10, 25, 48, 0.28);
+      color: rgba(241, 245, 249, 0.94);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .sys-monitor-bar:hover {
+      background: rgba(14, 30, 52, 0.64);
+      border-color: rgba(186, 230, 253, 0.34);
+    }
+
+    .sys-metric-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .sys-metric-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .sys-metric-icon {
+      width: 14px;
+      height: 14px;
+      color: rgba(125, 211, 252, 0.92);
+      flex-shrink: 0;
+    }
+
+    .sys-metric-label {
+      color: rgba(224, 242, 254, 0.78);
+      font-weight: 500;
+    }
+
+    .sys-metric-track {
+      width: 48px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sys-metric-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease;
+    }
+
+    .sys-fill-ok { background: linear-gradient(90deg, #38bdf8, #34d399); }
+    .sys-fill-warn { background: linear-gradient(90deg, #f59e0b, #fb923c); }
+    .sys-fill-high { background: linear-gradient(90deg, #f43f5e, #ef4444); }
+
+    .sys-metric-value {
+      font-weight: 600;
+      color: #ffffff;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .sys-metric-sub {
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    .sys-monitor-chevron {
+      width: 14px;
+      height: 14px;
+      color: rgba(224, 242, 254, 0.65);
+      transition: transform 0.22s ease, color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .sys-monitor-bar[aria-expanded="true"] .sys-monitor-chevron {
+      transform: rotate(180deg);
+      color: #e0f2fe;
+    }
+
+    .sys-monitor-details {
+      width: 100%;
+      max-width: 780px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: rgba(12, 22, 38, 0.76);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: rgba(241, 245, 249, 0.95);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sys-details-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 12px;
+    }
+
+    .sys-details-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #f8fafc;
+    }
+
+    .sys-details-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+    }
+
+    .sys-details-dot.is-offline {
+      background: #f43f5e;
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+    }
+
+    .sys-details-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: rgba(203, 213, 225, 0.75);
+      font-size: 11px;
+    }
+
+    .sys-refresh-btn {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e0f2fe;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .sys-refresh-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .sys-details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sys-detail-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .sys-detail-card.is-full {
+      grid-column: 1 / -1;
+    }
+
+    .sys-detail-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .sys-detail-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(224, 242, 254, 0.90);
+    }
+
+    .sys-detail-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .sys-detail-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .sys-detail-sub {
+      font-size: 11px;
+      color: rgba(203, 213, 225, 0.78);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .sys-disks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .sys-disk-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sys-disk-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .sys-disk-mount {
+      color: rgba(186, 230, 253, 0.75);
+      font-size: 11px;
+      font-weight: 400;
+      margin-left: 6px;
+    }
+
+    .sys-disk-fs {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(226, 232, 240, 0.78);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 639px) {
+      #sys-monitor-section {
+        margin-top: 22px;
+      }
+      .sys-monitor-bar {
+        width: 100%;
+        padding: 9px 12px;
+        gap: 8px 12px;
+        border-radius: 16px;
+      }
+      .sys-metric-sep {
+        display: none;
+      }
+      .sys-metric-track {
+        width: 38px;
+      }
+      .sys-metric-sub {
+        display: none;
+      }
+      .sys-details-grid {
+        grid-template-columns: 1fr;
+      }
+      .sys-details-header {
+        flex-wrap: wrap;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-blue-500/40 selection:text-white">
@@ -540,7 +845,7 @@
           <circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/>
           <circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/>
         </svg>
-        <span id="shortcut-count-badge" class="hidden sm:inline text-xs font-medium text-white/80">0 个快捷方式</span>
+        <span id="shortcut-count-badge" class="hidden sm:inline text-xs font-medium text-white/80">17 个快捷方式</span>
       </button>
     </div>
 
@@ -707,6 +1012,109 @@
         style="grid-template-columns: repeat(10, minmax(0, 1fr));"
       >
         <!-- Shortcut tiles + Add Shortcut tile injected here -->
+      </div>
+    </section>
+
+    <!-- Server System Monitor Bar (CPU / Memory / Disks excluding gdrive) -->
+    <section id="sys-monitor-section" aria-label="服务器运行状态">
+      <button
+        id="sys-monitor-bar"
+        type="button"
+        class="sys-monitor-bar"
+        aria-expanded="false"
+        aria-controls="sys-monitor-details"
+        title="点击展开服务器资源详情（硬盘不含 gdrive）"
+      >
+        <span class="sys-metric-chip">
+          <svg class="sys-metric-icon" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25zm.75-12h9v9h-9v-9z" />
+          </svg>
+          <span class="sys-metric-label">CPU</span>
+          <span class="sys-metric-track"><span id="sys-cpu-fill" class="sys-metric-fill sys-fill-ok" style="width: 0%;"></span></span>
+          <span id="sys-cpu-val" class="sys-metric-value">--%</span>
+        </span>
+
+        <span class="sys-metric-sep" aria-hidden="true"></span>
+
+        <span class="sys-metric-chip">
+          <svg class="sys-metric-icon" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5h16.5v9H3.75v-9zM7.5 16.5v2.25M12 16.5v2.25M16.5 16.5v2.25M7.5 10.5v3M12 10.5v3M16.5 10.5v3" />
+          </svg>
+          <span class="sys-metric-label">内存</span>
+          <span class="sys-metric-track"><span id="sys-mem-fill" class="sys-metric-fill sys-fill-ok" style="width: 0%;"></span></span>
+          <span id="sys-mem-val" class="sys-metric-value">--%</span>
+          <span id="sys-mem-sub" class="sys-metric-sub">-- / --G</span>
+        </span>
+
+        <span class="sys-metric-sep" aria-hidden="true"></span>
+
+        <span id="sys-disk-chips" class="inline-flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
+          <span class="sys-metric-chip">
+            <svg class="sys-metric-icon" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+            </svg>
+            <span class="sys-metric-label">硬盘</span>
+            <span class="sys-metric-value">--%</span>
+          </span>
+        </span>
+
+        <svg class="sys-monitor-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+
+      <div id="sys-monitor-details" class="sys-monitor-details hidden">
+        <div class="sys-details-header">
+          <div class="sys-details-title">
+            <span id="sys-status-dot" class="sys-details-dot"></span>
+            <span>服务器资源概览</span>
+          </div>
+          <div class="sys-details-meta">
+            <span id="sys-uptime-text">运行时间 --</span>
+            <span id="sys-updated-text">更新于 --:--:--</span>
+            <button id="sys-refresh-btn" type="button" class="sys-refresh-btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="sys-details-grid">
+          <div class="sys-detail-card">
+            <div class="sys-detail-row">
+              <span class="sys-detail-name">CPU 占用</span>
+              <span id="sys-detail-cpu-val" class="sys-detail-val">--%</span>
+            </div>
+            <div class="sys-detail-track">
+              <div id="sys-detail-cpu-fill" class="sys-metric-fill sys-fill-ok" style="width: 0%;"></div>
+            </div>
+            <div class="sys-detail-sub">
+              <span id="sys-detail-cpu-cores">-- 核心</span>
+              <span id="sys-detail-cpu-load">负载 -- / -- / --</span>
+            </div>
+          </div>
+
+          <div class="sys-detail-card">
+            <div class="sys-detail-row">
+              <span class="sys-detail-name">内存占用</span>
+              <span id="sys-detail-mem-val" class="sys-detail-val">--%</span>
+            </div>
+            <div class="sys-detail-track">
+              <div id="sys-detail-mem-fill" class="sys-metric-fill sys-fill-ok" style="width: 0%;"></div>
+            </div>
+            <div class="sys-detail-sub">
+              <span id="sys-detail-mem-used">已用 -- / -- GB</span>
+              <span id="sys-detail-swap-text">Swap --</span>
+            </div>
+          </div>
+
+          <div class="sys-detail-card is-full">
+            <div class="sys-detail-row">
+              <span class="sys-detail-name">硬盘占用（已排除 gdrive）</span>
+              <span id="sys-detail-disk-count" class="sys-metric-sub">-- 个磁盘</span>
+            </div>
+            <div id="sys-detail-disks-list" class="sys-disks-list">
+              <div class="sys-detail-sub">正在读取磁盘信息...</div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1217,6 +1625,11 @@
               <span class="text-sm text-white/85">显示右下角 Bing 壁纸信息栏</span>
               <input id="setting-show-bing-pill" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
             </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm text-white/85">显示服务器状态栏</span>
+              <input id="setting-show-sys-monitor" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded cursor-pointer" />
+            </label>
           </div>
         </div>
 
@@ -1519,6 +1932,7 @@
           showCategories: true,
           openInNewTab: false,
           showBingPill: true,
+          showSysMonitor: true,
           bgDim: 0,
           bgBlur: 0,
         },
@@ -1611,7 +2025,33 @@
       const settingShowCategories = document.getElementById('setting-show-categories');
       const settingOpenNewTab = document.getElementById('setting-open-new-tab');
       const settingShowBingPill = document.getElementById('setting-show-bing-pill');
+      const settingShowSysMonitor = document.getElementById('setting-show-sys-monitor');
       const toastBanner = document.getElementById('toast-banner');
+
+      // Server System Monitor References
+      const sysMonitorSection = document.getElementById('sys-monitor-section');
+      const sysMonitorBar = document.getElementById('sys-monitor-bar');
+      const sysMonitorDetails = document.getElementById('sys-monitor-details');
+      const sysCpuFill = document.getElementById('sys-cpu-fill');
+      const sysCpuVal = document.getElementById('sys-cpu-val');
+      const sysMemFill = document.getElementById('sys-mem-fill');
+      const sysMemVal = document.getElementById('sys-mem-val');
+      const sysMemSub = document.getElementById('sys-mem-sub');
+      const sysDiskChips = document.getElementById('sys-disk-chips');
+      const sysStatusDot = document.getElementById('sys-status-dot');
+      const sysUptimeText = document.getElementById('sys-uptime-text');
+      const sysUpdatedText = document.getElementById('sys-updated-text');
+      const sysRefreshBtn = document.getElementById('sys-refresh-btn');
+      const sysDetailCpuVal = document.getElementById('sys-detail-cpu-val');
+      const sysDetailCpuFill = document.getElementById('sys-detail-cpu-fill');
+      const sysDetailCpuCores = document.getElementById('sys-detail-cpu-cores');
+      const sysDetailCpuLoad = document.getElementById('sys-detail-cpu-load');
+      const sysDetailMemVal = document.getElementById('sys-detail-mem-val');
+      const sysDetailMemFill = document.getElementById('sys-detail-mem-fill');
+      const sysDetailMemUsed = document.getElementById('sys-detail-mem-used');
+      const sysDetailSwapText = document.getElementById('sys-detail-swap-text');
+      const sysDetailDiskCount = document.getElementById('sys-detail-disk-count');
+      const sysDetailDisksList = document.getElementById('sys-detail-disks-list');
 
       // =========================================================
       // PERSISTENCE & INITIALIZATION
@@ -2053,7 +2493,7 @@
       document.addEventListener('contextmenu', (e) => {
         // Allow native right-click menu on inputs, modals, drawers, header buttons, and shortcut tiles
         if (
-          e.target.closest('input, textarea, select, button, a, .shortcut-card, .glass-panel, #bg-context-menu, #bing-floating-pill, header')
+          e.target.closest('input, textarea, select, button, a, .shortcut-card, .glass-panel, #bg-context-menu, #bing-floating-pill, #sys-monitor-section, header')
         ) {
           hideBgContextMenu();
           return;
@@ -3092,6 +3532,8 @@
         settingShowCategories.checked = state.settings.showCategories;
         settingOpenNewTab.checked = state.settings.openInNewTab;
         settingShowBingPill.checked = state.settings.showBingPill !== false;
+        settingShowSysMonitor.checked = state.settings.showSysMonitor !== false;
+        syncSysMonitorVisibility();
 
         document.querySelectorAll('.tile-size-btn').forEach((btn) => {
           const active = btn.dataset.size === state.settings.tileSize;
@@ -3150,6 +3592,206 @@
         state.settings.showBingPill = settingShowBingPill.checked;
         saveState();
         updateBingControlsUI();
+      });
+
+      settingShowSysMonitor.addEventListener('change', () => {
+        state.settings.showSysMonitor = settingShowSysMonitor.checked;
+        saveState();
+        syncSysMonitorVisibility();
+        if (state.settings.showSysMonitor) fetchSystemStats();
+      });
+
+      // =========================================================
+      // SERVER SYSTEM MONITOR (CPU / Memory / Disks excl. gdrive)
+      // =========================================================
+      let sysPollTimer = null;
+      let sysFetchInFlight = false;
+
+      function formatBytesGB(bytes, decimals = 1) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0';
+        const gb = bytes / (1024 ** 3);
+        if (gb >= 100) return gb.toFixed(0);
+        return gb.toFixed(decimals);
+      }
+
+      function formatUptime(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const days = Math.floor(s / 86400);
+        const hours = Math.floor((s % 86400) / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        if (days > 0) return `${days} 天 ${hours} 小时`;
+        if (hours > 0) return `${hours} 小时 ${mins} 分钟`;
+        return `${mins} 分钟`;
+      }
+
+      function levelFillClass(pct) {
+        if (pct >= 85) return 'sys-fill-high';
+        if (pct >= 70) return 'sys-fill-warn';
+        return 'sys-fill-ok';
+      }
+
+      function applyBar(el, pct) {
+        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        el.style.width = `${clamped.toFixed(1)}%`;
+        el.className = `sys-metric-fill ${levelFillClass(clamped)}`;
+      }
+
+      function syncSysMonitorVisibility() {
+        const enabled = state.settings.showSysMonitor !== false;
+        sysMonitorSection.classList.toggle('hidden', !enabled);
+        if (!enabled) {
+          stopSysMonitorPolling();
+        } else if (!document.hidden) {
+          startSysMonitorPolling();
+        }
+      }
+
+      function renderSystemStats(data) {
+        const cpuPct = Number(data?.cpu?.percent) || 0;
+        const memPct = Number(data?.memory?.percent) || 0;
+        const memUsedG = formatBytesGB(data?.memory?.used, 1);
+        const memTotalG = formatBytesGB(data?.memory?.total, 1);
+        const memAvailG = formatBytesGB(data?.memory?.available, 1);
+        const swapTotal = Number(data?.memory?.swapTotal) || 0;
+        const swapUsedG = formatBytesGB(data?.memory?.swapUsed, 1);
+        const swapTotalG = formatBytesGB(swapTotal, 1);
+        const disks = Array.isArray(data?.disks) ? data.disks : [];
+
+        sysStatusDot.classList.remove('is-offline');
+
+        // Compact bar metrics
+        applyBar(sysCpuFill, cpuPct);
+        sysCpuVal.textContent = `${cpuPct.toFixed(1)}%`;
+
+        applyBar(sysMemFill, memPct);
+        sysMemVal.textContent = `${memPct.toFixed(0)}%`;
+        sysMemSub.textContent = `${memUsedG}/${memTotalG}G`;
+
+        // Disk chips (excluding gdrive on backend)
+        if (disks.length > 0) {
+          sysDiskChips.innerHTML = disks
+            .map((d) => {
+              const p = Math.max(0, Math.min(100, Number(d.percent) || 0));
+              const usedG = formatBytesGB(d.used, 1);
+              const totalG = formatBytesGB(d.total, 0);
+              const label = escapeHtml(d.label || d.mount || '硬盘');
+              return `
+                <span class="sys-metric-chip" title="${escapeHtml(d.mount)} (${escapeHtml(d.fs)}): ${usedG} / ${totalG} GB">
+                  <svg class="sys-metric-icon" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                  </svg>
+                  <span class="sys-metric-label">${label}</span>
+                  <span class="sys-metric-track"><span class="sys-metric-fill ${levelFillClass(p)}" style="width: ${p.toFixed(1)}%;"></span></span>
+                  <span class="sys-metric-value">${p.toFixed(0)}%</span>
+                </span>
+              `;
+            })
+            .join('');
+        } else {
+          sysDiskChips.innerHTML = `<span class="sys-metric-chip"><span class="sys-metric-label">硬盘</span><span class="sys-metric-value">无</span></span>`;
+        }
+
+        // Expanded details
+        sysUptimeText.textContent = `运行 ${formatUptime(data?.uptimeSec)}`;
+        const tsDate = data?.ts ? new Date(data.ts) : new Date();
+        sysUpdatedText.textContent = `更新于 ${tsDate.toTimeString().slice(0, 8)}`;
+
+        sysDetailCpuVal.textContent = `${cpuPct.toFixed(1)}%`;
+        applyBar(sysDetailCpuFill, cpuPct);
+        sysDetailCpuCores.textContent = `${data?.cpu?.cores || 1} 核心`;
+        sysDetailCpuLoad.textContent = `负载 ${Number(data?.cpu?.load1 || 0).toFixed(2)} / ${Number(data?.cpu?.load5 || 0).toFixed(2)} / ${Number(data?.cpu?.load15 || 0).toFixed(2)}`;
+
+        sysDetailMemVal.textContent = `${memPct.toFixed(1)}%`;
+        applyBar(sysDetailMemFill, memPct);
+        sysDetailMemUsed.textContent = `已用 ${memUsedG} / ${memTotalG} GB（可用 ${memAvailG} GB）`;
+        sysDetailSwapText.textContent = swapTotal > 0 ? `Swap ${swapUsedG}/${swapTotalG} GB` : '无 Swap';
+
+        sysDetailDiskCount.textContent = `${disks.length} 个磁盘`;
+        if (disks.length > 0) {
+          sysDetailDisksList.innerHTML = disks
+            .map((d) => {
+              const p = Math.max(0, Math.min(100, Number(d.percent) || 0));
+              const usedG = formatBytesGB(d.used, 1);
+              const availG = formatBytesGB(d.avail, 1);
+              const totalG = formatBytesGB(d.total, 1);
+              return `
+                <div class="sys-disk-item">
+                  <div class="sys-disk-head">
+                    <span>
+                      <strong>${escapeHtml(d.label || d.mount)}</strong>
+                      <span class="sys-disk-mount">${escapeHtml(d.mount)}</span>
+                      <span class="sys-disk-fs">${escapeHtml(d.fs || '')}</span>
+                    </span>
+                    <span class="sys-detail-val">${p.toFixed(1)}%</span>
+                  </div>
+                  <div class="sys-detail-track" style="margin-bottom: 2px;">
+                    <div class="sys-metric-fill ${levelFillClass(p)}" style="width: ${p.toFixed(1)}%;"></div>
+                  </div>
+                  <div class="sys-detail-sub">
+                    <span>已用 ${usedG} / ${totalG} GB</span>
+                    <span>可用 ${availG} GB</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        } else {
+          sysDetailDisksList.innerHTML = `<div class="sys-detail-sub">未检测到本地或网络磁盘</div>`;
+        }
+      }
+
+      async function fetchSystemStats() {
+        if (state.settings.showSysMonitor === false || sysFetchInFlight) return;
+        sysFetchInFlight = true;
+        try {
+          const resp = await fetch('/api/system', { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          renderSystemStats(data);
+        } catch {
+          sysStatusDot.classList.add('is-offline');
+          sysUpdatedText.textContent = '暂时离线';
+        } finally {
+          sysFetchInFlight = false;
+        }
+      }
+
+      function startSysMonitorPolling() {
+        if (sysPollTimer) return;
+        sysPollTimer = setInterval(() => {
+          if (!document.hidden && state.settings.showSysMonitor !== false) {
+            fetchSystemStats();
+          }
+        }, 5000);
+      }
+
+      function stopSysMonitorPolling() {
+        if (sysPollTimer) {
+          clearInterval(sysPollTimer);
+          sysPollTimer = null;
+        }
+      }
+
+      sysMonitorBar.addEventListener('click', () => {
+        const expanded = sysMonitorBar.getAttribute('aria-expanded') === 'true';
+        const next = !expanded;
+        sysMonitorBar.setAttribute('aria-expanded', String(next));
+        sysMonitorDetails.classList.toggle('hidden', !next);
+        if (next) fetchSystemStats();
+      });
+
+      sysRefreshBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fetchSystemStats();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopSysMonitorPolling();
+        } else if (state.settings.showSysMonitor !== false) {
+          fetchSystemStats();
+          startSysMonitorPolling();
+        }
       });
 
       // Export JSON Backup
@@ -3243,6 +3885,7 @@
             showCategories: true,
             openInNewTab: false,
             showBingPill: true,
+            showSysMonitor: true,
             bgDim: 20,
             bgBlur: 0,
           },
@@ -3291,6 +3934,10 @@
       renderCategoryTabs();
       renderShortcutsGrid();
       syncStateFromServer();
+      if (state.settings.showSysMonitor !== false) {
+        fetchSystemStats();
+        startSysMonitorPolling();
+      }
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

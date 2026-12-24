@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'horizon-shell-v2';
+const SHELL_CACHE = 'horizon-shell-v3';
 const ASSET_CACHE = 'horizon-assets-v1';
 
 const SHELL_URLS = ['/', '/styles.css', '/favicon.png'];
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   const p = url.pathname;
 
   // Never cache dynamic API state/search endpoints or sw.js itself
-  if (p === '/sw.js' || p === '/api/state' || p === '/api/bing' || p === '/api/unsplash' || p === '/api/wallhaven' || p === '/healthz') {
+  if (p === '/sw.js' || p === '/api/state' || p === '/api/system' || p === '/api/bing' || p === '/api/unsplash' || p === '/api/wallhaven' || p === '/healthz') {
     return;
   }
 
