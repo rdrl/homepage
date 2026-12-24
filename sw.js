@@ -1,7 +1,7 @@
-const SHELL_CACHE = 'horizon-shell-v3';
+const SHELL_CACHE = 'horizon-shell-v4';
 const ASSET_CACHE = 'horizon-assets-v1';
 
-const SHELL_URLS = ['/', '/styles.css', '/favicon.png'];
+const SHELL_URLS = ['/styles.css', '/favicon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   const p = url.pathname;
 
-  // Never cache dynamic API state/search endpoints or sw.js itself
+  // Never cache dynamic API state/system/search endpoints or sw.js itself
   if (p === '/sw.js' || p === '/api/state' || p === '/api/system' || p === '/api/bing' || p === '/api/unsplash' || p === '/api/wallhaven' || p === '/healthz') {
     return;
   }
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(req);
         if (cached) return cached;
         const resp = await fetch(req);
-        if (resp && resp.ok) {
+        if (resp && resp.ok && resp.type === 'basic' && !resp.redirected) {
           cache.put(req, resp.clone()).catch(() => {});
         }
         return resp;
@@ -59,14 +59,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell (/, /index.html, /styles.css): Stale-While-Revalidate (instant paint + silent update)
-  if (p === '/' || p === '/index.html' || p === '/styles.css') {
+  // HTML shell (/, /index.html): Network-First so updates appear immediately, fallback to cache offline
+  if (p === '/' || p === '/index.html') {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async (cache) => {
+        try {
+          const resp = await fetch(req, { cache: 'no-cache' });
+          if (resp && resp.ok && resp.type === 'basic' && !resp.redirected) {
+            cache.put(req, resp.clone()).catch(() => {});
+          }
+          return resp;
+        } catch {
+          const cached = await cache.match(req);
+          if (cached) return cached;
+          throw new Error('Offline');
+        }
+      })
+    );
+    return;
+  }
+
+  // CSS: Stale-While-Revalidate (fast paint + background refresh)
+  if (p === '/styles.css') {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
         const networkPromise = fetch(req)
           .then((resp) => {
-            if (resp && resp.ok) {
+            if (resp && resp.ok && resp.type === 'basic' && !resp.redirected) {
               cache.put(req, resp.clone()).catch(() => {});
             }
             return resp;
